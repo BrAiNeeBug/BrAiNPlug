@@ -5,6 +5,7 @@ substitutions:
   esp32_variant: esp32
   relay_pin: GPIO13
   led_pin: GPIO02
+  led_ignore_strapping: "true"
   button_pin: GPIO04
   sel_pin: GPIO14
   cf_pin: GPIO27
