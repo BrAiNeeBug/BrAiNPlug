@@ -98,8 +98,9 @@ Currently configured/tested devices include:
 - BSD-33
 - GoKlug EU3S
 - NOUS A8T
+- ALLNET ALL3079-S (ESP32-C6, BL0942) (Currently Working: WLAN/Bluetooth) Zigbee in Dev...
 
-The NOUS A8T configuration uses the ESP32 base package.
+The A8T & ALL3079 configuration uses the ESP32 base package.
 
 Additional ESPHome-based smart plugs can be supported by creating a device-specific configuration with the correct GPIO assignments and, if applicable, power-meter calibration values.
 
