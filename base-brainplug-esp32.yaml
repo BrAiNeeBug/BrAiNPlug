@@ -5,9 +5,11 @@ substitutions:
   bp_control_url: "https://braineebug.github.io/BrAiNPlug/web/bpc.html"
   localdomain: ".local"
   mqttbroker: "homeassistant.local"
+  button_ignore_strapping: "false"
+  led_ignore_strapping: "false"
 
 esphome:
-  comment: BrAiN_Plug_1.6.3_ESP32
+  comment: BrAiN_Plug_1.6.4_ESP32
   name: ${device_name}
   friendly_name: ${friendly_name}
   includes:
@@ -780,7 +782,7 @@ output:
     pin:
       number: ${led_pin}
       inverted: true
-      ignore_strapping_warning: true
+      ignore_strapping_warning: ${led_ignore_strapping}
     id: led_out
 
 switch:
@@ -888,6 +890,7 @@ binary_sensor:
   - platform: gpio
     pin:
       number: ${button_pin}
+      ignore_strapping_warning: ${button_ignore_strapping}
       mode: INPUT_PULLUP
       inverted: true
     name: "Button"
