@@ -1,0 +1,216 @@
+#giturl: "https://github.com/BrAiNeeBug/BrAiNPlug"
+#BrAiNPlug min.Version 1.6.2
+# BL0942 (UART) variant of pwrmeter-brainplug.yaml
+substitutions:
+  device_name: brainplug
+  friendly_name: "pwrmeter_BL0942_brainplug"
+  efuse_max_current: "0"  # hardware limit in A, set in device yaml (0 = none)
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+
+globals:
+  - id: energy_integration_prev
+    type: float
+    restore_value: false
+    initial_value: "0"
+  - id: energy_total
+    type: float
+    restore_value: true
+    initial_value: "0"
+
+#disable this if you dont have esp32
+esp32_ble_server:
+  services:
+    - uuid: a36c6568-2877-466d-ad19-bdbf301199a8
+      advertise: false
+      characteristics:
+        - id: ble_power_char
+          uuid: 18074a57-a3ba-49a6-a958-d49525bb9434
+          read: true
+          value:
+            data: !lambda |-
+              if (!id(ble_authed)) return std::vector<uint8_t>{};
+              return bytebuffer::ByteBuffer::wrap(id(power_sensor).state).get_data();
+        - id: ble_voltage_char
+          uuid: eef5b493-e0b5-4257-b79f-5945b52fc4b4
+          read: true
+          value:
+            data: !lambda |-
+              if (!id(ble_authed)) return std::vector<uint8_t>{};
+              return bytebuffer::ByteBuffer::wrap(id(voltage_sensor).state).get_data();
+        - id: ble_current_char
+          uuid: e512c5a0-e726-478f-94ae-e19218f60118
+          read: true
+          value:
+            data: !lambda |-
+              if (!id(ble_authed)) return std::vector<uint8_t>{};
+              return bytebuffer::ByteBuffer::wrap(id(current_sensor).state).get_data();
+        - id: ble_energy_char
+          uuid: d3134b34-4635-4d72-9e50-49053be2bc19
+          read: true
+          value:
+            data: !lambda |-
+              if (!id(ble_authed)) return std::vector<uint8_t>{};
+              return bytebuffer::ByteBuffer::wrap(id(total_energy_display).state).get_data();
+
+uart:
+  id: meter_uart
+  tx_pin: ${meter_tx_pin}
+  rx_pin: ${meter_rx_pin}
+  baud_rate: 9600
+  stop_bits: 1
+
+sensor:
+  - platform: bl0942
+    uart_id: meter_uart
+    update_interval: 5s
+    line_frequency: 50Hz
+    voltage_reference: ${voltage_ref}
+    current_reference: ${current_ref}
+    voltage:
+      id: voltage_sensor
+      name: "Voltage"
+      web_server:
+        sorting_weight: 2
+      icon: "mdi:sine-wave"
+    current:
+      id: current_sensor
+      name: "Current"
+      web_server:
+        sorting_weight: 3
+      icon: "mdi:current-ac"
+      on_value:
+        then:
+          - script.execute:
+              id: efuse_check
+              amps: !lambda 'return x;'
+    power:
+      id: power_sensor
+      name: "Power"
+      filters:
+        - multiply: ${power_multiply}
+      web_server:
+        sorting_weight: 4
+      icon: "mdi:lightning-bolt"
+      on_value:
+        then:
+          - script.execute:
+              id: efuse_check
+              amps: !lambda 'return x / 230.0f;'
+  - platform: integration
+    id: energy_integration
+    internal: true
+    sensor: power_sensor
+    time_unit: h
+    filters:
+      - multiply: 0.001  # Wh -> kWh
+    on_value:
+      then:
+        - lambda: |-
+            float delta = x - id(energy_integration_prev);
+            if (delta < 0) delta = 0;
+            id(energy_total) += delta;
+            id(energy_integration_prev) = x;
+
+  - platform: template
+    name: "TotalEnergy"
+    id: total_energy_display
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    accuracy_decimals: 3
+    update_interval: 15s
+    lambda: |-
+      return id(energy_total);
+    icon: "mdi:home-lightning-bolt"
+    web_server:
+      sorting_weight: 5
+
+button:
+  - platform: template
+    name: "ResetTotalEnergy"
+    id: reset_total_energy_button
+    icon: "mdi:restart-alert"
+    entity_category: diagnostic
+    on_press:
+      - lambda: |-
+          id(energy_total) = 0;
+          id(energy_integration_prev) = id(energy_integration).state;
+          global_preferences->sync();
+
+    disabled_by_default: true
+
+#############################################
+####  Software eFuse (NOT a real fuse)  ####
+#############################################
+# Reacts after several seconds and cannot interrupt a short circuit
+# or a welded relay. Never use it as a replacement for a real fuse.
+
+select:
+  - platform: template
+    name: "eFuse (software only)"
+    id: efuse_select
+    optimistic: true
+    restore_value: true
+    options:
+      - "OFF"
+      - "10 A"
+      - "16 A"
+      - "Custom"
+    initial_option: "OFF"
+    icon: "mdi:fuse-alert"
+    entity_category: config
+
+number:
+  - platform: template
+    name: "eFuseCustom"
+    id: efuse_custom
+    unit_of_measurement: "A"
+    min_value: 0.1
+    max_value: 16
+    step: 0.1
+    mode: box
+    optimistic: true
+    restore_value: true
+    initial_value: 10
+    icon: "mdi:current-ac"
+    entity_category: config
+
+text_sensor:
+  - platform: template
+    name: "eFuseStatus"
+    id: efuse_status
+    icon: "mdi:fuse"
+    entity_category: diagnostic
+
+script:
+  - id: efuse_check
+    parameters:
+      amps: float
+    then:
+      - lambda: |-
+          float limit = 0;
+          std::string opt = id(efuse_select).current_option();
+          if (opt == "10 A") limit = 10;
+          else if (opt == "16 A") limit = 16;
+          else if (opt == "Custom") limit = id(efuse_custom).state;
+
+          // fixed hardware ceiling from the device yaml (0 = none)
+          const float hard = ${efuse_max_current};
+          if (hard > 0 && (limit <= 0 || limit > hard)) limit = hard;
+
+          if (limit <= 0 || std::isnan(amps) || amps <= limit) return;
+          if (!id(relay_physical).state) return;
+
+          id(relay_physical).turn_off();
+          // otherwise an active timer would switch it on again
+          auto call = id(timer_mode_select).make_call();
+          call.set_option("OFF");
+          call.perform();
+
+          char buf[48];
+          snprintf(buf, sizeof(buf), "Tripped at %.1f A (limit %.1f A)", amps, limit);
+          id(efuse_status).publish_state(buf);
+          ESP_LOGW("efuse", "%s", buf);
