@@ -9,7 +9,7 @@ substitutions:
   led_ignore_strapping: "false"
 
 esphome:
-  comment: BrAiN_Plug_1.6.4_ESP32
+  comment: BrAiN_Plug_1.6.3_ESP32
   name: ${device_name}
   friendly_name: ${friendly_name}
   includes:
