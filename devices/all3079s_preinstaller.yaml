@@ -1,0 +1,117 @@
+# ALLNET ALL3079-S (ESP32-C6-MINI-1, BL0942)
+substitutions:
+  device_name: all3079s
+  friendly_name: all3079s
+  voltage_ref: "15883.34116"       # calibration
+  current_ref: "251065.6814"       # calibration
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  includes:
+    - <esp_partition.h>
+
+esp32:
+  board: esp32-c6-devkitc-1
+  variant: esp32c6
+  framework:
+    type: esp-idf
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "${device_name}-fallback"
+
+captive_portal:
+logger:
+  baud_rate: 0
+api:
+
+ota:
+  - platform: esphome
+    allow_partition_access: true
+  - platform: web_server
+
+web_server:
+
+status_led:
+  pin:
+    number: GPIO7   # red LED
+    inverted: true
+
+output:
+  - platform: gpio
+    id: led_blue
+    pin:
+      number: GPIO6
+      inverted: true
+
+uart:
+  tx_pin: GPIO18
+  rx_pin: GPIO19
+  baud_rate: 9600
+  stop_bits: 1
+
+switch:
+  - platform: gpio
+    name: "Relay"
+    id: relay
+    pin: GPIO3
+    restore_mode: ALWAYS_OFF
+    on_turn_on:
+      - output.turn_on: led_blue
+    on_turn_off:
+      - output.turn_off: led_blue
+
+binary_sensor:
+  - platform: gpio
+    name: "Button"
+    pin:
+      number: GPIO5
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on_off: 20ms
+    on_press:
+      - switch.toggle: relay
+
+sensor:
+  - platform: bl0942
+    update_interval: 5s
+    line_frequency: 50Hz
+    voltage_reference: ${voltage_ref}
+    current_reference: ${current_ref}
+    voltage:
+      name: "Voltage"
+    current:
+      name: "Current"
+      on_value_range:
+        above: 10.5
+        then:
+          - switch.turn_off: relay
+    power:
+      name: "Power"
+      on_value_range:
+        above: 2300
+        then:
+          - switch.turn_off: relay
+    energy:
+      name: "Energy"
+    frequency:
+      name: "Frequency"
+
+# wipes the old ALLNET file system (irreversible)
+button:
+  - platform: template
+    name: "Erase Old Data"
+    entity_category: config
+    on_press:
+      - lambda: |-
+          const esp_partition_t *p = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, "spiffs");
+          if (p == nullptr) { ESP_LOGE("erase", "Partition not found"); return; }
+          for (size_t off = 0; off < p->size; off += 4096) {
+            if (esp_partition_erase_range(p, off, 4096) != ESP_OK) { ESP_LOGE("erase", "Failed at 0x%x", (unsigned) off); return; }
+            App.feed_wdt();
+          }
+          ESP_LOGI("erase", "Done");
