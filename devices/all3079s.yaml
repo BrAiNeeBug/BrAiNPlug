@@ -11,9 +11,9 @@ substitutions:
   button_ignore_strapping: "true"
   meter_tx_pin: GPIO18
   meter_rx_pin: GPIO19
-  voltage_ref: "15883.34116"
-  current_ref: "251065.6814"
-  power_multiply: "1.0"
+  voltage_ref: "16161.06"
+  current_ref: "255588.20"
+  power_multiply: "1.1340"
   efuse_max_current: "10"  # rated 10 A, always enforced
   localdomain: ".local"
   mqttbroker: "homeassistant.local"
