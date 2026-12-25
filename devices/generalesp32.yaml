@@ -7,6 +7,7 @@ substitutions:
     number: GPIO23
     inverted: true
   led_pin: GPIO5
+  led_ignore_strapping: "true"
   button_pin: GPIO19
   #sel_pin: GPIO14
   #cf_pin: GPIO27
