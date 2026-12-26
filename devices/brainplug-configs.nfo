@@ -87,7 +87,7 @@ substitutions:
 
 packages:
   base: !include base-brainplug.yaml
-  power: !include pwrmeter-brainplug.yaml
+  power: !include pwrmeter-brainplug-esp8266.yaml
 
 api:
   encryption:
@@ -115,7 +115,7 @@ substitutions:
 
 packages:
   base: !include base-brainplug.yaml
-  power: !include pwrmeter-brainplug.yaml
+  power: !include pwrmeter-brainplug-esp8266.yaml
 
 api:
   encryption:
