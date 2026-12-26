@@ -9,7 +9,7 @@ substitutions:
   mqttbroker: "homeassistant.local"
 
 esphome:
-  comment: BrAiN_Plug_1.6.3
+  comment: BrAiN_Plug_1.6.4
   name: ${device_name}
   friendly_name: ${friendly_name}
   on_boot:
