@@ -28,6 +28,9 @@ packages:
       - base-brainplug-esp32.yaml
       - pwrmeter-bl0942-brainplug.yaml
 
+esp32:
+  flash_size: 8MB
+
 api:
   encryption:
     key: !secret all3079s__encryption_key
