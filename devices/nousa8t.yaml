@@ -16,6 +16,7 @@ substitutions:
   localdomain: ".local"
   mqttbroker: "homeassistant.local"
   ble_pin: !secret nousa8t__ble_pin
+  log_lvl_boot: "NONE"
 
 packages:
   brainplug:
