@@ -1,5 +1,6 @@
 #giturl: "https://github.com/BrAiNeeBug/BrAiNPlug"
 substitutions:
+  log_lvl_boot: "NONE"  # default, override in device yaml
   device_name: brainplug
   friendly_name: "base_brainplug"
   bp_control_url: "https://braineebug.github.io/BrAiNPlug/web/bpc.html"
