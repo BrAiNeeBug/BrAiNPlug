@@ -13,6 +13,7 @@ substitutions:
   power_multiply: "1.0"
   mqttbroker: "homeassistant.local"  
   localdomain: ".local"
+  log_lvl_boot: "NONE"
 
 packages:
   base: !include base-brainplug.yaml
