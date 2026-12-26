@@ -20,7 +20,12 @@ substitutions:
   ble_pin: !secret esp32general__ble_pin
 
 packages:
-  base: !include base-brainplug-esp32.yaml
+  brainplug:
+    url: https://github.com/BrAiNeeBug/BrAiNPlug
+    ref: main
+    refresh: 0s
+    files:
+      - base-brainplug-esp32.yaml
 
 api:
   encryption:
@@ -48,8 +53,13 @@ substitutions:
   ble_pin: !secret nousa8t__ble_pin
 
 packages:
-  base: !include base-brainplug-esp32.yaml
-  power: !include pwrmeter-brainplug.yaml
+  brainplug:
+    url: https://github.com/BrAiNeeBug/BrAiNPlug
+    ref: main
+    refresh: 0s
+    files:
+      - base-brainplug-esp32.yaml
+      - pwrmeter-brainplug.yaml
 
 api:
   encryption:

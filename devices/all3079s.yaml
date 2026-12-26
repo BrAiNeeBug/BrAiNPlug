@@ -20,8 +20,13 @@ substitutions:
   ble_pin: !secret ble_key
 
 packages:
-  base: !include base-brainplug-esp32.yaml
-  power: !include pwrmeter-bl0942-brainplug.yaml
+  brainplug:
+    url: https://github.com/BrAiNeeBug/BrAiNPlug
+    ref: main
+    refresh: 0s
+    files:
+      - base-brainplug-esp32.yaml
+      - pwrmeter-bl0942-brainplug.yaml
 
 api:
   encryption:
