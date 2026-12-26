@@ -1,4 +1,4 @@
-# BrAiNPlug 1.6.4
+# BrAiNPlug 1.6.5
 
 [![ESPHome](https://img.shields.io/badge/ESPHome-compatible-blue.svg)](https://esphome.io)
 [![Platform](https://img.shields.io/badge/platform-ESP8266%20%2F%20ESP32-orange.svg)](https://www.espressif.com/)
@@ -43,6 +43,7 @@ Control your Plug directly through **BLE or MQTT**, or paint your weekly ON/OFF 
 - Tasmota smart plug support (relay, power monitoring, timers) via MQTT in BrAiNPlug-Control
 - Direct browser-based BLE control on ESP32
 - BLE authentication using HMAC-SHA256 challenge/response
+- Encrypted BLE link with button-confirmed pairing (bonding)
 - Optional BLE enable/disable switch on ESP32
 
 <img width="50%" height="59%" alt="image" src="https://github.com/user-attachments/assets/e9366ab6-a811-4db1-82c9-e3a71903d5fc" />
@@ -342,6 +343,20 @@ a36c6568-2877-466d-ad19-bdbf301199a8
 ```
 
 BrAiNPlug-Control uses the browser's **Web Bluetooth API** to connect directly to the ESP32. No MQTT broker, Home Assistant connection, or native control app is required for BLE control.
+
+### BLE encryption and pairing
+
+Since **v1.6.5** the BLE link is encrypted (LE Secure Connections with bonding). Requires **ESPHome 2026.11.0** or newer.
+
+First connection of a new phone or PC:
+
+1. Turn on the `Bluetooth` switch and connect with BrAiNPlug-Control.
+2. Confirm the pairing request on your phone / PC.
+3. The LED blinks: press the plug button within 30 seconds. This press only confirms the pairing, it does not switch the relay.
+
+Bonded devices do not need to pair again. If a connection keeps failing, for example after the plug's flash was erased, remove the plug in the Bluetooth settings of your phone / PC and pair again.
+
+The pairing code is only printed in the plug log and is not compared by the user, so a man-in-the-middle attack during the pairing moment is theoretically possible. The BLE key below is still required after pairing.
 
 ### BLE authentication
 
@@ -1231,18 +1246,19 @@ Calibration values from another plug should not automatically be copied to a dif
 
 ## Current Release
 
-**v1.6.3**  
+**v1.6.5**  
 
 Known issues:
 None
 
-Released: **2026-11-09**
+Released: **2026-12-26**
 
 Highlights:
 
 - MQTT control and state integration
 - ESP32 Web Bluetooth control
 - Authenticated BLE GATT interface
+- Encrypted BLE link, pairing confirmed with the plug button
 - BrAiNPlug-Control supports both MQTT and BLE
 
 Platform:
