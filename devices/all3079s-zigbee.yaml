@@ -29,6 +29,9 @@ packages:
       - pwrmeter-bl0942-brainplug.yaml
       - zigbee-brainplug.yaml
 
+esp32:
+  flash_size: 8MB
+
 api:
   encryption:
     key: !secret all3079s__encryption_key
