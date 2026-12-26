@@ -953,7 +953,7 @@ This allows short ON/OFF cycles that are not possible with the normal daily/week
 
 The easiest way to create a weekly schedule is the:
 
-**[Weekly Schedule Builder](https://braineebug.github.io/BrAiNPlug/web/wsb.html)**
+**[Weekly Schedule Builder](https://braineebug.github.io/BrAiNPlug/web/bpc.html)**
 
 The builder generates a `TimerConf` string suitable for:
 
