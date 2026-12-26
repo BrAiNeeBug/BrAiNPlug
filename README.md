@@ -439,6 +439,60 @@ A link to a small Tasmota firmware update helper is shown once "Tasmota" is sele
 **[TMUP – Tasmota MQTT Update](https://braineebug.github.io/TMUP/tmup.html)**
 
 ---
+# Zigbee on the ALLNET ALL3079-S (ESP32-C6)
+
+> **Status: experimental.** The configs pass `esphome config`, but the partition table update and Zigbee operation are not confirmed on hardware yet.
+
+The plug keeps all BrAiNPlug features and gets two extra switches, `Zigbee` and `WiFi`. Only the WiFi access point / captive portal is removed (not allowed together with Zigbee).
+
+## 1. Stock firmware -> preinstaller
+
+Build `devices/all3079s_preinstaller.yaml`, download the OTA binary and upload it in the ALLNET web UI. No need to open the case. The preinstaller already sets `flash_size: 8MB` and `allow_partition_access: true`.
+
+From here, install `devices/all3079s.yaml` (without Zigbee, normal OTA, done) **or** continue below for Zigbee.
+
+## 2. Prepare the Windows PC (once)
+
+The partition table update needs the command line.
+
+1. Install **Python Install Manager** (Microsoft Store).
+2. Install **Git for Windows** (git-scm.com).
+3. Only if the install asks for C++ build tools: **Desktop development with C++**.
+4. Create `C:\esp` and copy `devices/all3079s-zigbee.yaml` and your `secrets.yaml` into it.
+5. Open PowerShell in that folder:
+
+```
+py install 3.13
+py -3.13 -m pip install esphome==2026.12.2
+```
+
+The first compile downloads the toolchain and takes a long time.
+
+## 3. Flash Zigbee
+
+Write down timers, eFuse setting and TotalEnergy first: stored settings can get lost.
+
+```
+py -3.13 -m esphome compile all3079s-zigbee.yaml
+```
+
+The printed partition table must contain `zb_fct`. Then, one after the other:
+
+```
+py -3.13 -m esphome upload --partition-table --device <IP> all3079s-zigbee.yaml
+py -3.13 -m esphome upload --device <IP> all3079s-zigbee.yaml
+```
+
+**Warning:** losing power during the partition table update can brick the plug (serial flashing needed). The relay may switch off during reboots. Stop if the first command reports an error.
+
+## 4. After flashing
+
+- The log must show the new partition table with `zb_fct` (no `spiffs`). **Do not turn Zigbee on before that.**
+- Enable permit join in ZHA / Zigbee2MQTT, then turn on `Zigbee`. The plug reboots and turns WiFi off.
+- While WiFi is off, it wakes up at boot and every hour to sync the time (`time_sync_interval`).
+- Hold the button 5-15 s to turn WiFi back on (the relay toggles once on press).
+- `zigbee_router: "true"` is only stable with WiFi off. Use `"false"` to run as end device with WiFi on.
+
 # Installation
 
 ## Requirements
