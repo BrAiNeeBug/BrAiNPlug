@@ -1,6 +1,5 @@
 #giturl: "https://github.com/BrAiNeeBug/BrAiNPlug"
 substitutions:
-  log_lvl_boot: "NONE"  # default, override in device yaml
   device_name: brainplug
   friendly_name: "base32_brainplug"
   bp_control_url: "https://braineebug.github.io/BrAiNPlug/web/bpc.html"
@@ -10,9 +9,10 @@ substitutions:
   led_ignore_strapping: "false"
 
 esphome:
-  comment: BrAiN_Plug_1.6.4_ESP32
+  comment: BrAiN_Plug_1.6.5_ESP32
   name: ${device_name}
   friendly_name: ${friendly_name}
+  min_version: 2026.11.0
   on_boot:
     - priority: -100
       then:
@@ -56,6 +56,10 @@ esp32:
     type: esp-idf
 
 globals:
+  - id: pairing_address  # != 0 while a pairing waits for the button
+    type: uint64_t
+    restore_value: false
+    initial_value: "0"
   - id: power_mode
     type: int
     restore_value: true
@@ -91,11 +95,6 @@ globals:
     type: bool
     restore_value: false
     initial_value: "false"
-  # 0 = auto (blink without WiFi), 1 = force blink, 2 = relay state only
-  - id: led_mode
-    type: int
-    restore_value: false
-    initial_value: "0"
   - id: ble_ever_enabled
     type: bool
     restore_value: false
@@ -148,7 +147,7 @@ captive_portal:
 logger:
   id: logger_id
   level: VERY_VERBOSE
-  initial_level: ${log_lvl_boot}
+  initial_level: NONE
   runtime_tag_levels: true
 
 select:
@@ -242,6 +241,9 @@ web_server:
 # instance (same service UUID); bpc.html searches all matching service instances.
 esp32_ble:
   enable_on_boot: false  # BLE stack stays off until the "Bluetooth" switch enables it
+  # encrypted link, new pairings must be confirmed with the plug button
+  io_capability: display_yes_no
+  auth_req_mode: sc_mitm_bond
 esp32_ble_server:
   manufacturer:
     data: n/a
@@ -256,6 +258,13 @@ esp32_ble_server:
   on_disconnect:
     - lambda: |-
         id(ble_authed) = false;
+    - script.stop: pairing_timeout
+    - lambda: 'id(pairing_address) = 0;'
+  on_numeric_comparison_request:
+    - lambda: |-
+        id(pairing_address) = address;
+        ESP_LOGI("ble_pair", "Press the plug button to confirm pairing (code %06u)", (unsigned) passkey);
+    - script.execute: pairing_timeout
   services:
     - uuid: a36c6568-2877-466d-ad19-bdbf301199a8
       advertise: true
@@ -264,17 +273,20 @@ esp32_ble_server:
           uuid: 61dd1e94-be40-4e87-a958-471fbe096b3e
           read: true
           notify: true
+          read_encrypt_mitm: true
           value:
             data: !lambda 'return id(ble_nonce);'
         - id: ble_auth_char
           uuid: bff96ad9-2846-45e8-9912-3916a6ddf141
           read: true
           notify: true
+          read_encrypt_mitm: true
           value:
             data: !lambda 'return std::vector<uint8_t>{ (uint8_t) (id(ble_authed) ? 1 : 0) };'
         - id: ble_response_char
           uuid: 8f439555-8033-41ef-af6d-c340b4c9a7de
           write: true
+          write_encrypt_mitm: true
           on_write:
             then:
               - if:
@@ -324,6 +336,8 @@ esp32_ble_server:
           read: true
           write: true
           notify: true
+          read_encrypt_mitm: true
+          write_encrypt_mitm: true
           value:
             data: !lambda |-
               if (!id(ble_authed)) return std::vector<uint8_t>{0xFF};
@@ -348,6 +362,8 @@ esp32_ble_server:
           read: true
           write: true
           notify: true
+          read_encrypt_mitm: true
+          write_encrypt_mitm: true
           value:
             data: !lambda |-
               if (!id(ble_authed)) return std::vector<uint8_t>{0xFF};
@@ -372,6 +388,8 @@ esp32_ble_server:
           read: true
           write: true
           notify: true
+          read_encrypt_mitm: true
+          write_encrypt_mitm: true
           value:
             data: !lambda |-
               if (!id(ble_authed)) return std::vector<uint8_t>{};
@@ -393,6 +411,8 @@ esp32_ble_server:
           read: true
           write: true
           notify: true
+          read_encrypt_mitm: true
+          write_encrypt_mitm: true
           value:
             data: !lambda |-
               if (!id(ble_authed)) return std::vector<uint8_t>{};
@@ -414,6 +434,8 @@ esp32_ble_server:
           read: true
           write: true
           notify: true
+          read_encrypt_mitm: true
+          write_encrypt_mitm: true
           value:
             data: !lambda |-
               if (!id(ble_authed)) return std::vector<uint8_t>{};
@@ -433,6 +455,7 @@ esp32_ble_server:
         - id: ble_actualduration_char
           uuid: f848732a-d062-457c-aa8e-66c1b5e5fa2e
           read: true
+          read_encrypt_mitm: true
           value:
             data: !lambda |-
               if (!id(ble_authed)) return std::vector<uint8_t>{};
@@ -441,6 +464,7 @@ esp32_ble_server:
         - id: ble_wifisignal_char
           uuid: 8e0f6a15-2b9d-4a1e-9c3f-7d5b0e2a4f6c
           read: true
+          read_encrypt_mitm: true
           value:
             data: !lambda |-
               if (!id(ble_authed)) return std::vector<uint8_t>{};
@@ -449,6 +473,7 @@ esp32_ble_server:
           uuid: 4195b034-6b66-4b12-82d2-5a8e28d4984f
           read: true
           notify: true
+          read_encrypt_mitm: true
           value:
             data: !lambda |-
               if (!id(ble_authed)) return std::vector<uint8_t>{};
@@ -461,6 +486,13 @@ esp32_ble_server:
                 s = "Active";
               }
               return std::vector<uint8_t>(s.begin(), s.end());
+
+script:
+  - id: pairing_timeout
+    mode: restart
+    then:
+      - delay: 30s
+      - lambda: 'id(pairing_address) = 0;'
 
 time:
   - platform: sntp
@@ -616,7 +648,8 @@ interval:
     then:
       - lambda: |-
           static bool blink_state = false;
-          if (id(led_mode) == 1 || (id(led_mode) == 0 && !id(wifi_component).is_connected() && !id(wifi_component).is_disabled())) {
+          if (id(pairing_address) != 0 ||
+              (!id(wifi_component).is_connected() && !id(wifi_component).is_disabled())) {
             blink_state = !blink_state;
             if (blink_state) id(led_out).turn_on();
             else id(led_out).turn_off();
@@ -913,10 +946,21 @@ binary_sensor:
     icon: "mdi:gesture-tap-button"
     internal: true
     on_press:
-      - lambda: |-
-          if (id(child_lock).state) {
-            ESP_LOGW("childlock", "Button press blocked - ChildLock active");
-          } else {
-            if (id(relay_physical).state) id(relay_physical).turn_off();
-            else id(relay_physical).turn_on();
-          }
+      - if:
+          condition:
+            lambda: 'return id(pairing_address) != 0;'
+          then:
+            # confirm pairing only, do not toggle the relay
+            - ble_server.numeric_comparison_reply:
+                address: !lambda 'return id(pairing_address);'
+                accept: true
+            - script.stop: pairing_timeout
+            - lambda: 'id(pairing_address) = 0;'
+          else:
+            - lambda: |-
+                if (id(child_lock).state) {
+                  ESP_LOGW("childlock", "Button press blocked - ChildLock active");
+                } else {
+                  if (id(relay_physical).state) id(relay_physical).turn_off();
+                  else id(relay_physical).turn_on();
+                }
