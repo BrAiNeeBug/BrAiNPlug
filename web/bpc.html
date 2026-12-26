@@ -1153,6 +1153,21 @@ function queueWrite(fn, label){
   return run;
 }
 
+const PAIRING_TIMEOUT_MS = 35000;
+async function readWhenPaired(characteristic){
+  const deadline = Date.now() + PAIRING_TIMEOUT_MS;
+  while (true){
+    try {
+      return await characteristic.readValue();
+    } catch (err) {
+      if (!device.gatt.connected || Date.now() > deadline){
+        throw new Error('Pairing failed - connect again and press the plug button.');
+      }
+      await new Promise(r => setTimeout(r, 1500));
+    }
+  }
+}
+
 async function connectBle(overridePin, targetName = ''){
   const pin = overridePin || plugKeyInput.value.trim();
   if (!pin){
@@ -1225,7 +1240,9 @@ async function connectBle(overridePin, targetName = ''){
         throw new Error(`Required BLE characteristic '${key}' not found.`);
       }
     }
-    const nonceVal = await chars.nonce.readValue();
+    // The first encrypted read starts pairing and can fail until it is confirmed.
+    statusText.textContent = 'If asked: confirm pairing here, then press the plug button (LED blinks)…';
+    const nonceVal = await readWhenPaired(chars.nonce);
     const nonceBytes = new Uint8Array(nonceVal.buffer, nonceVal.byteOffset, nonceVal.byteLength);
     const response = await hmacSha256(pin, nonceBytes);
 
