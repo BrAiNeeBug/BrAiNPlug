@@ -103,6 +103,15 @@ Currently configured/tested devices include:
 
 The A8T & ALL3079 configuration uses the ESP32 base package.
 
+### First flash (from stock / Tasmota firmware)
+
+| Device | First flash |
+|---|---|
+| NOUS A8T | **Serial required** (open the case, flash the factory image). OTA from Tasmota can brick the plug. |
+| ALLNET ALL3079-S | **No serial needed.** Upload the preinstaller in the ALLNET web UI, see [Zigbee on the ALLNET ALL3079-S](#zigbee-on-the-allnet-all3079-s-esp32-c6). |
+
+After the first flash both plugs can be updated over the air.
+
 Additional ESPHome-based smart plugs can be supported by creating a device-specific configuration with the correct GPIO assignments and, if applicable, power-meter calibration values.
 
 **Always verify the hardware pinout before flashing.**
