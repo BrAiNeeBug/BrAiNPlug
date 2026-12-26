@@ -16,6 +16,7 @@ external_components:
     components: [zigbee]
 
 esphome:
+  comment: BrAiN_Plug_1.6.4_ESP32_ZB
   includes:
     - <esp_sntp.h>
   on_boot:
