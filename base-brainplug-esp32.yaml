@@ -9,33 +9,41 @@ substitutions:
   led_ignore_strapping: "false"
 
 esphome:
-  comment: BrAiN_Plug_1.6.3_ESP32
+  comment: BrAiN_Plug_1.6.4_ESP32
   name: ${device_name}
   friendly_name: ${friendly_name}
-  includes:
-    - brainplug_components/ble_auth.h
   on_boot:
-    priority: -100
-    then:
-      - lambda: |-
-          if (id(power_mode) == 1) {
-            if (!id(relay_physical).state) id(relay_physical).turn_on();
-          } else if (id(power_mode) == 2) {
-            if (id(relay_physical).state) id(relay_physical).turn_off();
-          } else {
-            if (id(relay_state) == 1) {
+    - priority: -100
+      then:
+        - lambda: |-
+            if (id(power_mode) == 1) {
               if (!id(relay_physical).state) id(relay_physical).turn_on();
-            } else {
+            } else if (id(power_mode) == 2) {
               if (id(relay_physical).state) id(relay_physical).turn_off();
+            } else {
+              if (id(relay_state) == 1) {
+                if (!id(relay_physical).state) id(relay_physical).turn_on();
+              } else {
+                if (id(relay_physical).state) id(relay_physical).turn_off();
+              }
             }
-          }
-      - if:
-          condition:
-            lambda: 'return id(bluetooth_enable).state;'
-          then:
-            - ble.enable:
-            - lambda: 'id(ble_ever_enabled) = true;'
-      - lambda: 'id(booted_flag) = true;'
+        - if:
+            condition:
+              lambda: 'return id(bluetooth_enable).state;'
+            then:
+              - ble.enable:
+              - lambda: 'id(ble_ever_enabled) = true;'
+        - lambda: 'id(booted_flag) = true;'
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/BrAiNeeBug/BrAiNPlug
+      ref: main
+      path: brainplug_components
+    components: [ble_auth]
+
+ble_auth:
 
 preferences:
   flash_write_interval: 30s
@@ -113,7 +121,8 @@ globals:
 ota:
   - platform: esphome
     encryption:
-   # allow_partition_access: true
+#    allow_partition_access: true
+#  - platform: web_server
 
 wifi:
   id: wifi_component
@@ -601,7 +610,7 @@ interval:
     then:
       - lambda: |-
           static bool blink_state = false;
-          if (!id(wifi_component).is_connected()) {
+          if (!id(wifi_component).is_connected() && !id(wifi_component).is_disabled()) {
             blink_state = !blink_state;
             if (blink_state) id(led_out).turn_on();
             else id(led_out).turn_off();
@@ -888,6 +897,7 @@ switch:
       sorting_weight: 2
 binary_sensor:
   - platform: gpio
+    id: button_in
     pin:
       number: ${button_pin}
       ignore_strapping_warning: ${button_ignore_strapping}

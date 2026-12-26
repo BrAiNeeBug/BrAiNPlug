@@ -1,0 +1,157 @@
+# Zigbee upgrade for BrAiNPlug (ESP32-C6 / H2 only, ESPHome 2026.12.x)
+# Adds switches "Zigbee" and "WiFi". Hold the button 5 s to turn WiFi back on.
+# Turning Zigbee on turns WiFi off. While WiFi is off it is only woken up
+# to sync the time (at boot and every ${time_sync_interval}).
+substitutions:
+  # true = router (only stable while the WiFi switch is OFF), false = end device
+  zigbee_router: "true"
+  time_sync_interval: "1h"
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/BrAiNeeBug/BrAiNPlug
+      ref: main
+      path: brainplug_components
+    components: [zigbee]
+
+esphome:
+  includes:
+    - <esp_sntp.h>
+  on_boot:
+    - priority: 600  # after the switches are restored, before Zigbee starts
+      then:
+        - lambda: 'id(zb).set_enabled(id(zigbee_enable).state);'
+    - priority: -110
+      then:
+        - if:
+            condition:
+              switch.is_off: wifi_enable
+            then:
+              - script.execute: time_sync
+
+esp32:
+  flash_size: 8MB
+
+zigbee:
+  id: zb
+  router: ${zigbee_router}
+  power_source: MAINS_SINGLE_PHASE
+
+ota:
+  - platform: esphome
+    allow_partition_access: true
+
+switch:
+  - id: !extend relay
+    cluster: on_off
+  - platform: template
+    name: "Zigbee"
+    id: zigbee_enable
+    icon: "mdi:zigbee"
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - if:
+          condition:
+            lambda: 'return id(booted_flag);'
+          then:
+            - switch.turn_off: wifi_enable
+            - delay: 1s
+            - script.execute: zigbee_apply
+    on_turn_off:
+      - script.execute: zigbee_apply
+  - platform: template
+    name: "WiFi"
+    id: wifi_enable
+    icon: "mdi:wifi"
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - if:
+          condition:
+            lambda: 'return id(booted_flag);'
+          then:
+            - wifi.enable:
+            - lambda: 'global_preferences->sync();'
+    on_turn_off:
+      - if:
+          condition:
+            lambda: 'return id(booted_flag);'
+          then:
+            - delay: 500ms
+            - lambda: 'global_preferences->sync();'
+            - wifi.disable:
+
+binary_sensor:
+  - id: !extend button_in
+    on_click:
+      - min_length: 5s
+        max_length: 15s
+        then:
+          - switch.turn_on: wifi_enable
+
+globals:
+  - id: sntp_done
+    type: bool
+    initial_value: "false"
+
+time:
+  - id: !extend timesrc
+    on_time_sync:
+      - lambda: 'id(sntp_done) = true;'
+
+interval:
+  - interval: ${time_sync_interval}
+    startup_delay: ${time_sync_interval}
+    then:
+      - script.execute: time_sync
+
+script:
+  # WiFi on -> fetch time -> WiFi off (only while the "WiFi" switch is off)
+  - id: time_sync
+    mode: single
+    then:
+      - if:
+          condition:
+            switch.is_off: wifi_enable
+          then:
+            - wifi.enable:
+            - wait_until:
+                condition:
+                  wifi.connected:
+                timeout: 60s
+            - if:
+                condition:
+                  wifi.connected:
+                then:
+                  - lambda: |-
+                      id(sntp_done) = false;
+                      esp_sntp_restart();  // do not wait for the next poll
+                  - wait_until:
+                      condition:
+                        lambda: 'return id(sntp_done);'
+                      timeout: 30s
+            - if:
+                condition:
+                  switch.is_off: wifi_enable  # may have been switched on meanwhile
+                then:
+                  - wifi.disable:
+  # Zigbee can only be started or stopped by a reboot
+  - id: zigbee_apply
+    then:
+      - if:
+          condition:
+            lambda: 'return id(booted_flag);'
+          then:
+            - delay: 500ms
+            - lambda: |-
+                global_preferences->sync();
+                App.safe_reboot();
+
+# A WiFi access point cannot be combined with Zigbee (ESPHome restriction)
+wifi:
+  ap: !remove
+captive_portal: !remove
