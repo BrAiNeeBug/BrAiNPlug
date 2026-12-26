@@ -12,6 +12,7 @@ esphome:
     - <esp_partition.h>
 
 esp32:
+  flash_size: 8MB
   board: esp32-c6-devkitc-1
   variant: esp32c6
   framework:
