@@ -1,4 +1,4 @@
-# BrAiNPlug 1.6.3
+# BrAiNPlug 1.6.4
 
 [![ESPHome](https://img.shields.io/badge/ESPHome-compatible-blue.svg)](https://esphome.io)
 [![Platform](https://img.shields.io/badge/platform-ESP8266%20%2F%20ESP32-orange.svg)](https://www.espressif.com/)
@@ -448,6 +448,14 @@ The plug keeps all BrAiNPlug features and gets two extra switches, `Zigbee` and 
 ## 1. Stock firmware -> preinstaller
 
 Build `devices/all3079s_preinstaller.yaml`, download the OTA binary and upload it in the ALLNET web UI. No need to open the case. The preinstaller already sets `flash_size: 8MB` and `allow_partition_access: true`.
+
+Changing the partition table later from any other firmware needs this in the device YAML first (normal OTA), and only for that step:
+
+```yaml
+ota:
+  - platform: esphome
+    allow_partition_access: true
+```
 
 From here, install `devices/all3079s.yaml` (without Zigbee, normal OTA, done) **or** continue below for Zigbee.
 
