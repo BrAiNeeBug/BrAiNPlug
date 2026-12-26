@@ -16,7 +16,6 @@ external_components:
     components: [zigbee]
 
 esphome:
-  comment: BrAiN_Plug_1.6.4_ESP32_ZB
   includes:
     - <esp_sntp.h>
   on_boot:
@@ -101,6 +100,12 @@ time:
       - lambda: 'id(sntp_done) = true;'
 
 interval:
+  # LED: blinks while searching for a network, otherwise shows the relay
+  - interval: 500ms
+    then:
+      - lambda: |-
+          if (id(zigbee_enable).state && !id(zb).is_joined()) id(led_mode) = 1;
+          else id(led_mode) = id(wifi_enable).state ? 0 : 2;
   - interval: ${time_sync_interval}
     startup_delay: ${time_sync_interval}
     then:
