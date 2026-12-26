@@ -30,8 +30,12 @@ packages:
       - pwrmeter-bl0942-brainplug.yaml
       - zigbee-brainplug.yaml
 
-esp32:
-  flash_size: 8MB
+#Uncomment this for first - second fw installing with zigbee then turn off....
+#esp32:
+#  flash_size: 8MB
+#ota:
+#  - platform: esphome
+#    allow_partition_access: true
 
 api:
   encryption:
