@@ -95,7 +95,7 @@ captive_portal:
 logger:
   id: logger_id
   level: VERY_VERBOSE
-  initial_level: NONE
+  initial_level: ${log_lvl_boot}
   runtime_tag_levels: true
 
 select:
