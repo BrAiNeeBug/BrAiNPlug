@@ -38,10 +38,6 @@ zigbee:
   router: ${zigbee_router}
   power_source: MAINS_SINGLE_PHASE
 
-ota:
-  - platform: esphome
-    allow_partition_access: true
-
 switch:
   - id: !extend relay
     cluster: on_off
