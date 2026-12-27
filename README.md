@@ -1,4 +1,4 @@
-<h1 align="center">🔌 BrAiNPlug 1.6.5</h1>
+<h1 align="center">🔌 BrAiNPlug 1.6.6</h1>
 
 <p align="center">
   <b>Smart plug firmware with brains, built on ESPHome</b>
@@ -51,6 +51,7 @@ Control your Plug directly through **BLE or MQTT**, or paint your weekly ON/OFF 
 - Daily timer modes
 - Weekly timer modes
 - Duration timer with ON/OFF cycle times
+- One-shot Countdown timer (ON in / OFF in)
 - One single `TimerConf` field for all timer configurations
 - Web based Weekly Schedule Builder
 - Timer enable/disable
@@ -369,7 +370,6 @@ The default topic prefix is the device name. BrAiNPlug-Control uses the followin
 | ActualDuration | `text_sensor` | `actualduration` | text | - |
 | WiFiSignal | `sensor` | `wifisignal` | numeric | - |
 | TimerStatus | `text_sensor` | `timerstatus` | text | - |
-```
 
 For example, with `device_name: brainplug`:
 
@@ -474,7 +474,7 @@ It supports:
 - Relay control
 - ChildLock control
 - PowerONMode selection
-- Daily / Weekly / Duration timer configuration
+- Daily / Weekly / Duration / Countdown timer configuration
 - Live timer status
 - Power, voltage, current and energy display
 - ActualDuration and WiFi signal display
@@ -503,6 +503,7 @@ Not supported for Tasmota devices (no equivalent over the standard Tasmota MQTT 
 - ChildLock
 - PowerONMode
 - Duration timer mode (Tasmota timers are clock-time events, not repeating ON/OFF intervals)
+- Countdown timer mode
 
 A link to a small Tasmota firmware update helper is shown once "Tasmota" is selected as the device type:
 
@@ -864,7 +865,7 @@ TimerConf
 
 The selected `TimerMode` determines how this field is interpreted.
 
-There are six available modes:
+There are seven available modes:
 
 ```text
 OFF
@@ -873,6 +874,7 @@ DailySingle
 Weekly
 WeeklySingle
 Duration
+Countdown
 ```
 
 The timer configuration is therefore no longer split into separate `TurnOnTime`, `TurnOffTime` and `WeeklySchedule` fields.
@@ -893,6 +895,7 @@ The required format depends on the selected `TimerMode`.
 | `Weekly` | `HHMM-HHMM:Days;...` |
 | `WeeklySingle` | `HHMM-HHMM:Days;...` |
 | `Duration` | `HH:MM:SS/HH:MM:SS` |
+| `Countdown` | `HH:MM:SS/HH:MM:SS` |
 
 ---
 
@@ -1052,6 +1055,34 @@ This allows short ON/OFF cycles that are not possible with the normal daily/week
 
 ---
 
+# Countdown
+
+`Countdown` switches the relay once after a delay. `TimerConf` holds the two delays:
+
+```text
+HH:MM:SS/HH:MM:SS
+ON in    OFF in
+```
+
+`00:00:00` means unused. Both delays are counted from the start of the countdown.
+
+| TimerConf | Result |
+|---|---|
+| `00:00:10/00:00:00` | ON in 10 seconds |
+| `00:00:00/00:00:10` | OFF in 10 seconds |
+| `00:00:10/00:01:00` | ON after 10 seconds, OFF 60 seconds after start |
+
+**Start:** in BrAiNPlug-Control open the `Countdown` tab and press **Start Countdown**. In Home Assistant or the web interface, the countdown starts when `Countdown` is selected or `TimerConf` is set while it is selected. Selecting the mode starts right away with the current `TimerConf`.
+
+- When both actions are done, `TimerMode` returns to `OFF`.
+- Selecting `OFF` or another mode cancels the countdown, and so does a reboot.
+- Setting `TimerConf` again restarts it.
+- No time sync is needed.
+- ChildLock does not block it.
+- `Timer0NDuration` / `TimerOFFDuration` show the remaining time (updated every 5 seconds).
+
+---
+
 # Weekly Schedule Builder
 
 The easiest way to create a weekly schedule is the:
@@ -1124,7 +1155,7 @@ Example:
 18:25:10
 ```
 
-A valid SNTP time source is required for timer operation.
+A valid SNTP time source is required for timer operation (except `Countdown`).
 
 ---
 
@@ -1154,6 +1185,8 @@ For `Daily` / `DailySingle`, it is calculated from the daily `TimerConf`.
 
 For `Duration`, it displays the configured ON duration.
 
+For `Countdown`, it displays the time left until ON (`--` if nothing is pending).
+
 Examples:
 
 ```text
@@ -1175,6 +1208,8 @@ Displays the calculated OFF duration.
 For `Daily` / `DailySingle`, it is calculated from the daily `TimerConf`.
 
 For `Duration`, it displays the configured OFF duration.
+
+For `Countdown`, it displays the time left until OFF (`--` if nothing is pending).
 
 ---
 
@@ -1276,12 +1311,11 @@ For ESP32 devices, verify the board definition and GPIO assignments for the spec
 
 Check:
 
-- WiFi connection
-- SNTP time synchronization
+- WiFi connection (not needed for `Countdown`)
+- SNTP time synchronization (not needed for `Countdown`)
 - `TimerMode`
 - `TimerConf`
 - Correct `TimerConf` syntax for the selected mode
-- ChildLock is not blocking the timer
 
 Examples:
 
@@ -1334,7 +1368,7 @@ Calibration values from another plug should not automatically be copied to a dif
 
 ## Current Release
 
-**v1.6.5**  
+**v1.6.6**  
 
 Known issues:
 None
@@ -1343,6 +1377,7 @@ Released: **2026-12-27**
 
 Highlights:
 
+- New `Countdown` timer mode
 - MQTT control and state integration
 - ESP32 Web Bluetooth control
 - Authenticated BLE GATT interface
