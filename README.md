@@ -12,7 +12,7 @@ BrAiNPlug adds advanced timer handling, power recovery behavior, persistent runt
 
 The firmware is designed to work with Home Assistant through ESPHome and provides a local web interface. Since **v1.6.0**, MQTT control is available on ESP8266 / ESP8285 and ESP32, while direct browser control over **Bluetooth Low Energy (BLE)** is available on ESP32.
 
-**🔗 [BrAiNPlug-Control](https://braineebug.github.io/BrAiNPlug/web/bpc.html)**  
+**🔗 [BrAiNPlug-Control](https://braineebug.github.io/BrAiNPlug/docs/web/bpc.html)**  
 Control your Plug directly through **BLE or MQTT**, or paint your weekly ON/OFF schedule on a grid.
 
 ---
@@ -62,7 +62,7 @@ BrAiNPlug/
 ├── pwrmeter-brainplug.yaml
 ├── brainplug_components/ble_auth.h
 ├── devices/brainplug-configs.nfo
-└── web/bpc.html
+└── docs/web/bpc.html
 ```
 
 ### `base-brainplug.yaml`
@@ -85,7 +85,7 @@ Contains the device-specific configurations and pin/calibration values for suppo
 
 BLE authentication helper used by the ESP32 implementation. It provides the HMAC-SHA256 challenge/response authentication used by BrAiNPlug-Control.
 
-### `web/bpc.html`
+### `docs/web/bpc.html`
 
 BrAiNPlug-Control web application. It supports both Web Bluetooth and MQTT connections.
 
@@ -417,7 +417,7 @@ Web Bluetooth support is required for BLE control. BrAiNPlug-Control currently e
 
 The control application is available here:
 
-**[BrAiNPlug-Control](https://braineebug.github.io/BrAiNPlug/web/bpc.html)**
+**[BrAiNPlug-Control](https://braineebug.github.io/BrAiNPlug/docs/web/bpc.html)**
 
 It supports:
 
@@ -979,7 +979,7 @@ This allows short ON/OFF cycles that are not possible with the normal daily/week
 
 The easiest way to create a weekly schedule is the:
 
-**[Weekly Schedule Builder](https://braineebug.github.io/BrAiNPlug/web/bpc.html)**
+**[Weekly Schedule Builder](https://braineebug.github.io/BrAiNPlug/docs/web/bpc.html)**
 
 The builder generates a `TimerConf` string suitable for:
 
