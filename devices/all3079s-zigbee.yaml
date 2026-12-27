@@ -39,5 +39,5 @@ esp32:
 
 api:
   encryption:
-    key: !secret all3079s__encryption_key
+    key: !secret all3079s_encryption_key
   reboot_timeout: 0s
