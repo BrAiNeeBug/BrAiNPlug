@@ -100,6 +100,8 @@ Currently configured/tested devices include:
 - GoKlug EU3S
 - NOUS A8T
 - ALLNET ALL3079-S (ESP32-C6, BL0942) (Currently Working*: WLAN/Bluetooth/Zigbee)
+<img width="261" height="253" alt="{D3AE4B55-50D1-4679-8984-7B9DB0E5E3C5}" src="https://github.com/user-attachments/assets/099904d0-ad43-4d15-959e-51e58a957490" />
+
 
 *Tested all 3 enabled at same time (esp docu said wlan not woorking !? but it is! ☻)
 
