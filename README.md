@@ -1,14 +1,32 @@
-# BrAiNPlug 1.6.5
+<h1 align="center">🔌 BrAiNPlug 1.6.5</h1>
 
-[![ESPHome](https://img.shields.io/badge/ESPHome-compatible-blue.svg)](https://esphome.io)
-[![Platform](https://img.shields.io/badge/platform-ESP8266%20%2F%20ESP32-orange.svg)](https://www.espressif.com/)
-[![License](https://img.shields.io/badge/license-BrAiNPub_OSO_FFA-green.svg)](https://bk-net.tk)
+<p align="center">
+  <b>Smart plug firmware with brains, built on ESPHome</b>
+</p>
 
-![WiFi](https://img.shields.io/badge/WiFi-ready-2ea44f?style=for-the-badge)
-![Bluetooth LE](https://img.shields.io/badge/Bluetooth_LE-ESP32-0a66c2?style=for-the-badge)
-![Zigbee](https://img.shields.io/badge/Zigbee-ESP32--C6-e5484d?style=for-the-badge)
-![MQTT](https://img.shields.io/badge/MQTT-supported-8a2be2?style=for-the-badge)
-![Home Assistant](https://img.shields.io/badge/Home_Assistant-compatible-18bcf2?style=for-the-badge)
+<p align="center">
+  <img src="https://img.shields.io/badge/WiFi-2ea44f?style=for-the-badge" alt="WiFi">
+  <img src="https://img.shields.io/badge/Bluetooth_LE-0a66c2?style=for-the-badge" alt="Bluetooth LE">
+  <img src="https://img.shields.io/badge/Zigbee-e5484d?style=for-the-badge" alt="Zigbee">
+  <img src="https://img.shields.io/badge/MQTT-8a2be2?style=for-the-badge" alt="MQTT">
+  <img src="https://img.shields.io/badge/Home_Assistant-18bcf2?style=for-the-badge" alt="Home Assistant">
+</p>
+
+<p align="center">
+  <a href="https://esphome.io"><img src="https://img.shields.io/badge/ESPHome-compatible-blue?style=flat-square" alt="ESPHome"></a>
+  <a href="https://www.espressif.com/"><img src="https://img.shields.io/badge/platform-ESP8266_%2F_ESP32_%2F_ESP32--C6-orange?style=flat-square" alt="Platform"></a>
+  <a href="https://bk-net.tk"><img src="https://img.shields.io/badge/license-BrAiNPub__OSO__FFA-green?style=flat-square" alt="License"></a>
+</p>
+
+<p align="center">
+  <a href="https://braineebug.github.io/BrAiNPlug/web/bpc.html">🎛️ BrAiNPlug-Control</a> ·
+  <a href="#features">✨ Features</a> ·
+  <a href="#supported-devices">📦 Devices</a> ·
+  <a href="#zigbee-on-the-allnet-all3079-s-esp32-c6">🐝 Zigbee</a> ·
+  <a href="#installation">🚀 Installation</a>
+</p>
+
+---
 
 ESPHome based smart plug firmware for **ESP8266 / ESP8285 and ESP32**.
 
