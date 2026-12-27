@@ -238,7 +238,7 @@
         <div class="status-line" id="statusLine">
           <span class="dot" id="statusDot"></span>
           <span id="statusText">Not connected</span>
-          <span class="signal-badge wifi" id="wifiSignalBadge" style="display:none;">WiFi <span id="wifiSignalValue">–</span> dBm</span>
+          <span class="signal-badge wifi" id="wifiSignalBadge" style="display:none;">WiFi <span id="wifiSignalValue">–</span></span>
           <span class="signal-badge bt" id="btSignalBadge" style="display:none;">BLE-MODE</span>
           <span class="signal-badge mqtt" id="mqttSignalBadge" style="display:none;">MQTT-MODE</span>
           <span class="signal-badge tasmota" id="tasmotaSignalBadge" style="display:none;">TASMOTA</span>
@@ -1420,7 +1420,8 @@ function updatePowerMode(v){
 }
 function updateWifiSignal(v){
   wifiSignalBadge.style.display = 'inline';
-  wifiSignalValue.textContent = Math.round(v);
+  // 0 = WiFi off / not connected (real RSSI is always negative)
+  wifiSignalValue.textContent = v < 0 ? Math.round(v) + ' dBm' : v === 0 ? 'off' : '–';
 }
 function updatePower(v){
   powerValue.textContent = (Math.round(v * 10) / 10) + ' W'; showStatTile(powerValue);
