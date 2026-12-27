@@ -25,7 +25,7 @@ esphome:
         - lambda: 'id(zb).set_enabled(id(zigbee_enable).state);'
         # ZHA "Start-up behavior": add StartUpOnOff to the relay endpoint
         - lambda: |-
-            const uint8_t modes[] = {0xFF, 0x01, 0x00};  // Last State, Always ON, Always OFF
+            const uint8_t modes[] = {0xFF, 0x01, 0x00, 0x02};  // Last State, Always ON, Always OFF, Toggle
             uint8_t value = modes[id(power_mode_select).active_index().value_or(0)];
             // ignored for endpoints without an On/Off server cluster
             for (uint8_t ep = 1; ep <= 8; ep++)
@@ -154,8 +154,8 @@ interval:
     then:
       - lambda: |-
           if (!id(zb).is_started()) return;
-          const uint8_t modes[] = {0xFF, 0x01, 0x00};
-          const char *names[] = {"Last State", "Always ON", "Always OFF"};
+          const uint8_t modes[] = {0xFF, 0x01, 0x00, 0x02};
+          const char *names[] = {"Last State", "Always ON", "Always OFF", "Toggle"};
           static int synced = -1;
           uint8_t want = modes[id(power_mode_select).active_index().value_or(0)];
           int selected = -1;
@@ -172,13 +172,13 @@ interval:
             }
             // PowerONMode unchanged -> the new value came from Zigbee
             if (synced == want) {
-              for (int i = 0; i < 3; i++)
+              for (int i = 0; i < 4; i++)
                 if (modes[i] == value) selected = i;
             }
             if (selected >= 0) {
               synced = value;
             } else {
-              // changed locally, or unsupported "Toggle": write PowerONMode back
+              // changed locally (or unknown value): write PowerONMode back
               ezb_zcl_set_attr_value(ep, EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_CLUSTER_SERVER,
                                      EZB_ZCL_ATTR_ON_OFF_START_UP_ON_OFF_ID, EZB_ZCL_STD_MANUF_CODE, &want, false);
               synced = want;

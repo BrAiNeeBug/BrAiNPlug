@@ -835,6 +835,10 @@ Turns the relay on after boot.
 
 Turns the relay off after boot.
 
+### Toggle
+
+Switches to the opposite of the previous relay state on every boot, including software reboots.
+
 ---
 
 # ChildLock
