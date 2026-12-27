@@ -1,7 +1,8 @@
 # Zigbee upgrade for BrAiNPlug (ESP32-C6 / H2 only, ESPHome 2026.12.x)
 # Adds switches "Zigbee" and "WiFi". Hold the button 5 s to turn WiFi back on.
 # Turning Zigbee on turns WiFi off. While WiFi is off it is only woken up
-# to sync the time (at boot and every ${time_sync_interval}).
+# to sync the time if a clock based timer is active (at boot, when the timer
+# mode is changed and every ${time_sync_interval}). Countdown needs no clock.
 substitutions:
   # true = router (only stable while the WiFi switch is OFF), false = end device
   zigbee_router: "true"
@@ -24,11 +25,7 @@ esphome:
         - lambda: 'id(zb).set_enabled(id(zigbee_enable).state);'
     - priority: -110
       then:
-        - if:
-            condition:
-              switch.is_off: wifi_enable
-            then:
-              - script.execute: time_sync
+        - script.execute: time_sync
 
 esp32:
   flash_size: 8MB
@@ -42,6 +39,17 @@ zigbee:
     then:
       - delay: 3s
       - zigbee.report: zb
+
+select:
+  # timer enabled while WiFi is off -> fetch time right away
+  - id: !extend timer_mode_select
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: 'return id(booted_flag);'
+            then:
+              - script.execute: time_sync
 
 switch:
   - id: !extend relay
@@ -92,6 +100,16 @@ switch:
             - delay: 500ms
             - lambda: 'global_preferences->sync();'
             - wifi.disable:
+            - delay: 500ms
+            - component.update: wifi_signal_rssi
+
+# WiFiSignal shows 0 while WiFi is off (or not connected)
+sensor:
+  - id: !extend wifi_signal_rssi
+    report: force
+    filters:
+      - lambda: 'return id(wifi_component).is_connected() ? x : 0.0f;'
+      - delta: 1.0
 
 # Red LED: off when all is fine, blinks on warnings/errors (replaces status_led)
 light:
@@ -177,13 +195,15 @@ interval:
       - script.execute: time_sync
 
 script:
-  # WiFi on -> fetch time -> WiFi off (only while the "WiFi" switch is off)
+  # WiFi on -> fetch time -> WiFi off
+  # only while the "WiFi" switch is off and TimerMode needs the clock
+  # (1-5 = Daily ... Duration, not OFF / Countdown)
   - id: time_sync
     mode: single
     then:
       - if:
           condition:
-            switch.is_off: wifi_enable
+            lambda: 'return !id(wifi_enable).state && id(timer_mode) >= 1 && id(timer_mode) <= 5;'
           then:
             - wifi.enable:
             - wait_until:
@@ -194,6 +214,7 @@ script:
                 condition:
                   wifi.connected:
                 then:
+                  - component.update: wifi_signal_rssi
                   - lambda: |-
                       id(sntp_done) = false;
                       esp_sntp_restart();  // do not wait for the next poll
@@ -206,6 +227,8 @@ script:
                   switch.is_off: wifi_enable  # may have been switched on meanwhile
                 then:
                   - wifi.disable:
+                  - delay: 500ms
+                  - component.update: wifi_signal_rssi
   # Zigbee can only be started or stopped by a reboot
   - id: zigbee_apply
     then:
