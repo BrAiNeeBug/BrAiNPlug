@@ -333,7 +333,13 @@ def validate_sensor_esp32(config: ConfigType) -> ConfigType:
     return config
 
 
+# BrAiNPlug: numbers (by id) that stay in web GUI / API but not in Zigbee
+ZIGBEE_SKIP_NUMBERS = ("efuse_custom",)
+
+
 def validate_number_esp32(config: ConfigType) -> ConfigType:
+    if config[CONF_ID].id in ZIGBEE_SKIP_NUMBERS:
+        return config
     # get application type from device class and meas unit
     # if none get BACNET unit from meas unit
     dev_class = config.get(CONF_DEVICE_CLASS)
@@ -553,6 +559,8 @@ async def add_component(entity: cg.MockObj, config: ConfigType) -> None:
 
 
 async def add_number(entity: cg.MockObj, config: ConfigType) -> None:
+    if CONF_ZIGBEE_NUMBER not in config:  # BrAiNPlug: skipped number
+        return
     zb = await cg.get_variable(config[CONF_ZIGBEE_ID])
     var = cg.new_Pvariable(
         config[CONF_ZIGBEE_NUMBER],
