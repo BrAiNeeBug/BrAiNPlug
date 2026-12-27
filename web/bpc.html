@@ -383,6 +383,7 @@
         <button class="tab active" data-tab="weekly">Weekly</button>
         <button class="tab" data-tab="daily">Daily</button>
         <button class="tab" data-tab="duration">Duration</button>
+        <button class="tab" data-tab="countdown">Countdown</button>
         <button class="timer-off-link" disabled>Turn-Timer-Off</button>
       </div>
 
@@ -420,6 +421,17 @@
           <button id="setDurationBtn" class="primary" disabled>Set as Duration</button>
         </div>
         <p class="hint">The plug repeats this ON/OFF cycle continuously. Not a clock time — a duration (HH:MM:SS each).</p>
+      </div>
+
+      <div class="tab-panel" id="tab-countdown">
+        <div class="time-row">
+          <div class="time-field"><label for="countdownOn">ON in</label><input type="time" id="countdownOn" step="1" value="00:00:10"></div>
+          <div class="time-field"><label for="countdownOff">OFF in</label><input type="time" id="countdownOff" step="1" value="00:00:00"></div>
+        </div>
+        <div class="row-actions">
+          <button id="setCountdownBtn" class="primary" disabled>Start Countdown</button>
+        </div>
+        <p class="hint">Runs once, then TimerMode goes back to OFF. 00:00:00 = unused. A reboot cancels the countdown.</p>
       </div>
 
       <p class="panel-title" style="margin-top:16px; margin-bottom:8px;">TimerConf string</p>
@@ -1013,7 +1025,7 @@ const timerDot = document.getElementById('timerDot');
 const timerSummaryText = document.getElementById('timerSummaryText');
 const timerOffBtns = document.querySelectorAll('.timer-off-link');
 const writeStatus = document.getElementById('writeStatus');
-const setBtns = ['setWeeklyBtn','setWeeklySingleBtn','setDailyBtn','setDailySingleBtn','setDurationBtn'].map(id => document.getElementById(id));
+const setBtns = ['setWeeklyBtn','setWeeklySingleBtn','setDailyBtn','setDailySingleBtn','setDurationBtn','setCountdownBtn'].map(id => document.getElementById(id));
 const plugFormContainer = document.getElementById('plugFormContainer');
 const panelHeader = document.getElementById('panelHeader');
 
@@ -1099,6 +1111,7 @@ const MODE_TO_TAB = {
   Daily: 'daily', DailySingle: 'daily',
   Weekly: 'weekly', WeeklySingle: 'weekly',
   Duration: 'duration',
+  Countdown: 'countdown',
 };
 let lastTimerMode = '', lastTimerStatus = '';
 function updateTimerSummary(modeStr, statusStr){
@@ -1392,7 +1405,7 @@ function updateChildlock(v){
 function updateTimerMode(v){
   lastTimerMode = v || 'OFF';
   timerModeValue.textContent = lastTimerMode;
-  activateTab(MODE_TO_TAB[lastTimerMode] || 'weekly');
+  if (MODE_TO_TAB[lastTimerMode]) activateTab(MODE_TO_TAB[lastTimerMode]);  // keep tab on OFF
   updateTimerSummary(lastTimerMode, lastTimerStatus);
 }
 function updateTimerStatus(v){
@@ -1460,6 +1473,10 @@ async function setTimer(mode){
   }
 
   if (activeTransport.kind === 'mqtt' && mqttDeviceType === 'tasmota'){
+    if (mode === 'Countdown'){
+      showWriteStatus("Countdown mode isn't supported with Tasmota.", false);
+      return;
+    }
     if (mode === 'Duration'){
       showWriteStatus("Duration mode isn't supported by Tasmota's timer system (clock-time events only, no repeating interval).", false);
       return;
@@ -1499,6 +1516,7 @@ document.getElementById('setWeeklySingleBtn').addEventListener('click', () => se
 document.getElementById('setDailyBtn').addEventListener('click', () => setTimer('Daily'));
 document.getElementById('setDailySingleBtn').addEventListener('click', () => setTimer('DailySingle'));
 document.getElementById('setDurationBtn').addEventListener('click', () => setTimer('Duration'));
+document.getElementById('setCountdownBtn').addEventListener('click', () => setTimer('Countdown'));
 
 timerOffBtns.forEach(btn => btn.addEventListener('click', async () => {
   if (!activeTransport) return;
@@ -1525,6 +1543,7 @@ function activateTab(tabName){
   if (tabName === 'weekly') setOutput(generateSchedule());
   else if (tabName === 'daily') updateDailyOutput();
   else if (tabName === 'duration') updateDurationOutput();
+  else if (tabName === 'countdown') updateCountdownOutput();
 }
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => activateTab(tab.dataset.tab));
@@ -1622,6 +1641,12 @@ function applyTimerConfToUI(mode, confStr){
     if (m){
       document.getElementById('dailyStart').value = m[1];
       document.getElementById('dailyEnd').value = m[2];
+    }
+  } else if (mode === 'Countdown'){
+    const m = confStr.match(/^(\d{2}:\d{2}:\d{2})\/(\d{2}:\d{2}:\d{2})$/);
+    if (m){
+      document.getElementById('countdownOn').value = m[1];
+      document.getElementById('countdownOff').value = m[2];
     }
   } else if (mode === 'Duration'){
     const m = confStr.match(/^(\d{2}:\d{2}:\d{2})\/(\d{2}:\d{2}:\d{2})$/);
@@ -1724,6 +1749,13 @@ function updateDurationOutput(){
   const off = formatTimeInput(document.getElementById('durationOff').value, '00:00:00');
   setOutput(on + '/' + off);
 }
+function updateCountdownOutput(){
+  const on = formatTimeInput(document.getElementById('countdownOn').value, '00:00:00');
+  const off = formatTimeInput(document.getElementById('countdownOff').value, '00:00:00');
+  setOutput(on + '/' + off);
+}
+document.getElementById('countdownOn').addEventListener('input', updateCountdownOutput);
+document.getElementById('countdownOff').addEventListener('input', updateCountdownOutput);
 document.getElementById('dailyStart').addEventListener('input', updateDailyOutput);
 document.getElementById('dailyEnd').addEventListener('input', updateDailyOutput);
 document.getElementById('durationOn').addEventListener('input', updateDurationOutput);
