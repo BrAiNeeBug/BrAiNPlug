@@ -37,13 +37,24 @@ zigbee:
   id: zb
   router: ${zigbee_router}
   power_source: MAINS_SINGLE_PHASE
+  # send all states after every boot / rejoin, ZHA would keep the old ones
+  on_join:
+    then:
+      - delay: 3s
+      - zigbee.report: zb
 
 switch:
   - id: !extend relay
     cluster: on_off
+    report: force
+  - id: !extend child_lock
+    report: force
+  - id: !extend bluetooth_enable
+    report: force
   - platform: template
     name: "Zigbee"
     id: zigbee_enable
+    report: force
     icon: "mdi:zigbee"
     entity_category: config
     optimistic: true
@@ -61,6 +72,7 @@ switch:
   - platform: template
     name: "WiFi"
     id: wifi_enable
+    report: force
     icon: "mdi:wifi"
     entity_category: config
     optimistic: true
@@ -100,6 +112,14 @@ time:
       - lambda: 'id(sntp_done) = true;'
 
 interval:
+  # safety net for reports lost while the plug was out of reach
+  - interval: 5min
+    then:
+      - if:
+          condition:
+            lambda: 'return id(zb).is_joined();'
+          then:
+            - zigbee.report: zb
   # LED: blinks while searching for a network, otherwise shows the relay
   - interval: 500ms
     then:

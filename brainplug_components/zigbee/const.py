@@ -169,6 +169,6 @@ ANALOG_APPTYPE = {
     (DEVICE_CLASS_FREQUENCY, UNIT_HERTZ): AnalogInputType.FREQUENCY_HZ,
     (DEVICE_CLASS_POWER, UNIT_WATT): AnalogInputType.POWER_WATTS,
     (DEVICE_CLASS_POWER, UNIT_KILOWATT): AnalogInputType.POWER_KILO_WATTS,
-    (DEVICE_CLASS_ENERGY, UNIT_KILOWATT_HOURS): AnalogInputType.ENERGY_KILO_WATT_HOURS,
+    # no energy entry: ZHA would create device_class energy with state_class measurement
     (DEVICE_CLASS_DURATION, UNIT_SECOND): AnalogInputType.TIME_SECONDS,
 }
