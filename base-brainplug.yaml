@@ -9,7 +9,7 @@ substitutions:
   mqttbroker: "homeassistant.local"
 
 esphome:
-  comment: BrAiN_Plug_1.6.6
+  comment: BrAiN_Plug_1.6.7
   name: ${device_name}
   friendly_name: ${friendly_name}
   on_boot:
@@ -20,6 +20,12 @@ esphome:
             if (!id(relay_physical).state) id(relay_physical).turn_on();
           } else if (id(power_mode) == 2) {
             if (id(relay_physical).state) id(relay_physical).turn_off();
+          } else if (id(power_mode) == 3) {  // Toggle: opposite of the state before the restart
+            bool target = id(relay_state) != 1;
+            if (target) id(relay_physical).turn_on();
+            else id(relay_physical).turn_off();
+            id(relay_state) = target ? 1 : 0;
+            global_preferences->sync();  // keep it even if power is cut right away
           } else {
             if (id(relay_state) == 1) {
               if (!id(relay_physical).state) id(relay_physical).turn_on();
@@ -133,11 +139,13 @@ select:
       - "Last State"
       - "Always ON"
       - "Always OFF"
+      - "Toggle"
     initial_option: "Last State"
     on_value:
       then:
         - lambda: |-
-            if (x == "Last State") id(power_mode) = 0;
+            if (x == "Toggle") id(power_mode) = 3;
+            else if (x == "Last State") id(power_mode) = 0;
             else if (x == "Always ON") id(power_mode) = 1;
             else if (x == "Always OFF") id(power_mode) = 2;
     icon: "mdi:cog-clockwise"
