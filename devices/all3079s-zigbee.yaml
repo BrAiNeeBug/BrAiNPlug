@@ -29,7 +29,6 @@ packages:
       - base-brainplug-esp32.yaml
       - pwrmeter-bl0942-brainplug.yaml
       - zigbee-brainplug.yaml
-      - zigbee-settings-brainplug.yaml
 
 esp32:
   flash_size: 8MB
