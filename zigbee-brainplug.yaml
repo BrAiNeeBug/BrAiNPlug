@@ -93,6 +93,15 @@ switch:
             - lambda: 'global_preferences->sync();'
             - wifi.disable:
 
+# Red LED: off when all is fine, blinks on warnings/errors (replaces status_led)
+light:
+  - platform: status_led
+    id: red_led
+    internal: true
+    pin:
+      number: ${red_led_pin}
+      inverted: true
+
 binary_sensor:
   - id: !extend button_in
     on_click:
@@ -112,6 +121,42 @@ time:
       - lambda: 'id(sntp_done) = true;'
 
 interval:
+  # ZHA "Identify": blink blue/red alternating for 15 s to find the plug
+  - interval: 50ms
+    then:
+      - lambda: |-
+          static uint32_t until = 0;
+          static bool active = false, red = false;
+          if (id(zb).is_joined() && esp_zigbee_lock_acquire(10 / portTICK_PERIOD_MS)) {
+            for (uint8_t ep = 1; ep <= 8; ep++) {
+              auto attr = ezb_zcl_get_attr_desc(ep, EZB_ZCL_CLUSTER_ID_IDENTIFY, EZB_ZCL_CLUSTER_SERVER,
+                                                EZB_ZCL_ATTR_IDENTIFY_IDENTIFY_TIME_ID, EZB_ZCL_STD_MANUF_CODE);
+              if (attr == EZB_INVALID_ZCL_ATTR_DESC) continue;
+              uint16_t seconds = 0;
+              ezb_zcl_attr_desc_get_value(attr, &seconds);
+              if (seconds > 0) {
+                until = millis() + 15000;
+                active = true;
+              }
+            }
+            esp_zigbee_lock_release();
+          }
+          if (!active) return;
+          if ((int32_t) (until - millis()) <= 0) active = false;
+
+          bool phase = (millis() / 250) % 2;
+          bool want_red = active && !phase;
+          if (want_red != red) {
+            red = want_red;
+            auto call = red ? id(red_led).turn_on() : id(red_led).turn_off();
+            call.set_save(false);
+            call.perform();
+          }
+          // when done, the 500ms LED interval of the base package takes over again
+          if (active) {
+            if (phase) id(led_out).turn_on();
+            else id(led_out).turn_off();
+          }
   # safety net for reports lost while the plug was out of reach
   - interval: 5min
     then:
