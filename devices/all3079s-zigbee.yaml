@@ -41,9 +41,3 @@ api:
   encryption:
     key: !secret all3079s__encryption_key
   reboot_timeout: 0s
-
-# red LED: off when all is fine, blinks on warnings/errors
-status_led:
-  pin:
-    number: ${red_led_pin}
-    inverted: true
