@@ -55,6 +55,11 @@ switch:
   - id: !extend relay
     cluster: on_off
     report: force
+    # appended to the base actions: undo the Zigbee state if ChildLock blocked it
+    turn_on_action:
+      - script.execute: relay_resync
+    turn_off_action:
+      - script.execute: relay_resync
   - id: !extend child_lock
     report: force
   - id: !extend bluetooth_enable
@@ -198,6 +203,20 @@ interval:
       - script.execute: time_sync
 
 script:
+  # A Zigbee command changes the attribute before ChildLock blocks it, and an
+  # unchanged state is not published again. So flip it once to force an update.
+  - id: relay_resync
+    mode: restart
+    then:
+      - if:
+          condition:
+            switch.is_on: child_lock
+          then:
+            - delay: 300ms
+            - lambda: |-
+                bool real = id(relay_physical).state;
+                id(relay).publish_state(!real);
+                id(relay).publish_state(real);
   # WiFi on -> fetch time -> WiFi off
   # only while the "WiFi" switch is off and TimerMode needs the clock
   # (1-5 = Daily ... Duration, not OFF / Countdown)
