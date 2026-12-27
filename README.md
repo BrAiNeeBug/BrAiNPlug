@@ -1,4 +1,4 @@
-<h1 align="center">🔌 BrAiNPlug 1.6.6</h1>
+<h1 align="center">🔌 BrAiNPlug 1.6.7</h1>
 
 <p align="center">
   <b>Smart plug firmware with brains, built on ESPHome</b>
@@ -1372,7 +1372,7 @@ Calibration values from another plug should not automatically be copied to a dif
 
 ## Current Release
 
-**v1.6.6**  
+**v1.6.7**  
 
 Known issues:
 None
