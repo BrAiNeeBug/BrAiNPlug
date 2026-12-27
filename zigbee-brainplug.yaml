@@ -100,16 +100,13 @@ switch:
             - delay: 500ms
             - lambda: 'global_preferences->sync();'
             - wifi.disable:
-            - delay: 500ms
-            - component.update: wifi_signal_rssi
 
 # WiFiSignal shows 0 while WiFi is off (or not connected)
 sensor:
   - id: !extend wifi_signal_rssi
     report: force
     filters:
-      - lambda: 'return id(wifi_component).is_connected() ? x : 0.0f;'
-      - delta: 1.0
+      - delta: 1.0  # report changes only
 
 # Red LED: off when all is fine, blinks on warnings/errors (replaces status_led)
 light:
@@ -139,6 +136,12 @@ time:
       - lambda: 'id(sntp_done) = true;'
 
 interval:
+  # wifi_signal publishes nothing while disconnected, so set 0 ourselves
+  - interval: 1s
+    then:
+      - lambda: |-
+          if (!id(wifi_component).is_connected() && id(wifi_signal_rssi).state != 0.0f)
+            id(wifi_signal_rssi).publish_state(0.0f);
   # ZHA "Identify": blink blue/red alternating for 15 s to find the plug
   - interval: 50ms
     then:
@@ -227,8 +230,6 @@ script:
                   switch.is_off: wifi_enable  # may have been switched on meanwhile
                 then:
                   - wifi.disable:
-                  - delay: 500ms
-                  - component.update: wifi_signal_rssi
   # Zigbee can only be started or stopped by a reboot
   - id: zigbee_apply
     then:
