@@ -99,7 +99,9 @@ Currently configured/tested devices include:
 - BSD-33
 - GoKlug EU3S
 - NOUS A8T
-- ALLNET ALL3079-S (ESP32-C6, BL0942) (Currently Working: WLAN/Bluetooth) Zigbee in Dev...
+- ALLNET ALL3079-S (ESP32-C6, BL0942) (Currently Working*: WLAN/Bluetooth/Zigbee)
+
+*Tested all 3 enabled at same time (esp docu said wlan not woorking !? but it is! ☻)
 
 The A8T & ALL3079 configuration uses the ESP32 base package.
 
