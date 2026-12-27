@@ -74,8 +74,6 @@ Control your Plug directly through **BLE or MQTT**, or paint your weekly ON/OFF 
 - `Zigbee` and `WiFi` switches, hourly time sync while WiFi is off
 - ZHA *Identify* button blinks the plug blue/red
 
-<img width="50%" height="59%" alt="image" src="https://github.com/user-attachments/assets/e9366ab6-a811-4db1-82c9-e3a71903d5fc" />
-
 ---
 
 # Repository Structure
@@ -145,8 +143,6 @@ Currently configured/tested devices include:
 - GoKlug EU3S (WLAN)
 - NOUS A8T (WLAN/Bluetooth)
 - ALLNET ALL3079-S (ESP32-C6, BL0942) (WLAN/Bluetooth/Zigbee)
-<img width="261" height="253" alt="{D3AE4B55-50D1-4679-8984-7B9DB0E5E3C5}" src="https://github.com/user-attachments/assets/099904d0-ad43-4d15-959e-51e58a957490" />
-
 
 The A8T & ALL3079 configuration uses the ESP32 base package.
 
