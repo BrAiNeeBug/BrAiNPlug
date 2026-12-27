@@ -9,7 +9,7 @@ substitutions:
   mqttbroker: "homeassistant.local"
 
 esphome:
-  comment: BrAiN_Plug_1.6.4
+  comment: BrAiN_Plug_1.6.5
   name: ${device_name}
   friendly_name: ${friendly_name}
   on_boot:
@@ -37,6 +37,8 @@ esphome:
             rtc_data[1] = 0;
             ESP.rtcUserMemoryWrite(0, rtc_data, sizeof(rtc_data));
           }
+          if (id(timer_mode) == 6) id(timer_mode_select).make_call().set_option("OFF").perform();
+          id(booted_flag) = true;
 
 preferences:
   flash_write_interval: 30s
@@ -48,6 +50,22 @@ esp8266:
   early_pin_init: false
 
 globals:
+  - id: cd_start  # countdown: millis() when armed
+    type: uint32_t
+    restore_value: false
+    initial_value: "0"
+  - id: cd_on_ms  # pending ON delay, 0 = nothing pending
+    type: uint32_t
+    restore_value: false
+    initial_value: "0"
+  - id: cd_off_ms  # pending OFF delay, 0 = nothing pending
+    type: uint32_t
+    restore_value: false
+    initial_value: "0"
+  - id: booted_flag
+    type: bool
+    restore_value: false
+    initial_value: "false"
   - id: power_mode
     type: int
     restore_value: true
@@ -138,6 +156,7 @@ select:
       - "Weekly"
       - "WeeklySingle"
       - "Duration"
+      - "Countdown"
     initial_option: "OFF"
     on_value:
       then:
@@ -148,6 +167,8 @@ select:
             else if (x == "Weekly") id(timer_mode) = 3;
             else if (x == "WeeklySingle") id(timer_mode) = 4;
             else if (x == "Duration") id(timer_mode) = 5;
+            else if (x == "Countdown") id(timer_mode) = 6;
+        - script.execute: countdown_arm
     icon: "mdi:timer-cog"
     entity_category: config
     web_server:
@@ -159,6 +180,7 @@ text:
     #   Daily / DailySingle             -> "HH:MM:SS-HH:MM:SS"        z.B. "12:00:00-22:00:00"
     #   Weekly / WeeklySingle -> "HHMM-HHMM:Days;..."       (Format vom Schedule-Builder, siehe bp_control_url)
     #   Duration                  -> "HH:MM:SS/HH:MM:SS" (ON/OFF) z.B. "00:00:10/00:00:05"
+    #   Countdown                 -> "HH:MM:SS/HH:MM:SS" (ON in/OFF in), "00:00:00" = unused, runs once
     mode: text
     optimistic: true
     restore_value: true
@@ -166,6 +188,9 @@ text:
     max_length: 255
     icon: "mdi:calendar-clock"
     entity_category: config
+    on_value:
+      then:
+        - script.execute: countdown_arm
     web_server:
       sorting_weight: 4
 web_server:
@@ -180,7 +205,42 @@ time:
   - platform: sntp
     id: timesrc
 
+script:
+  - id: countdown_arm
+    then:
+      - lambda: |-
+          id(cd_on_ms) = 0;
+          id(cd_off_ms) = 0;
+          if (!id(booted_flag) || id(timer_mode) != 6) return;
+          int on_h, on_m, on_s, off_h, off_m, off_s;
+          if (sscanf(id(timer_conf_text).state.c_str(), "%d:%d:%d/%d:%d:%d", &on_h, &on_m, &on_s, &off_h, &off_m, &off_s) != 6) return;
+          id(cd_start) = millis();
+          id(cd_on_ms) = (on_h * 3600UL + on_m * 60UL + on_s) * 1000UL;
+          id(cd_off_ms) = (off_h * 3600UL + off_m * 60UL + off_s) * 1000UL;
+      - component.update: timer_on_duration_display
+      - component.update: timer_off_duration_display
+
 interval:
+  # Countdown: millis() based, works without time sync
+  - interval: 250ms
+    then:
+      - lambda: |-
+          if (id(cd_on_ms) == 0 && id(cd_off_ms) == 0) return;
+          uint32_t elapsed = millis() - id(cd_start);
+          if (id(cd_on_ms) != 0 && elapsed >= id(cd_on_ms)) {
+            id(cd_on_ms) = 0;
+            id(relay_physical).turn_on();
+          }
+          if (id(cd_off_ms) != 0 && elapsed >= id(cd_off_ms)) {
+            id(cd_off_ms) = 0;
+            id(relay_physical).turn_off();
+          }
+          if (id(cd_on_ms) == 0 && id(cd_off_ms) == 0) {
+            id(timer_mode_select).make_call().set_option("OFF").perform();
+            id(timer_on_duration_display).update();
+            id(timer_off_duration_display).update();
+          }
+
   - interval: 10s
     then:
       - lambda: |
@@ -396,6 +456,15 @@ text_sensor:
       std::string conf = id(timer_conf_text).state;
       int on_h, on_m, on_s, off_h, off_m, off_s;
       char buf[16];
+      if (id(timer_mode) == 6) {
+        uint32_t elapsed = millis() - id(cd_start);
+        if (id(cd_on_ms) <= elapsed) return std::string("--");
+        long total_sec = (id(cd_on_ms) - elapsed + 999) / 1000;
+        if (total_sec < 60) snprintf(buf, sizeof(buf), "%lds", total_sec);
+        else if (total_sec < 3600) snprintf(buf, sizeof(buf), "%ldm %lds", total_sec / 60, total_sec % 60);
+        else snprintf(buf, sizeof(buf), "%ldh %ldm", total_sec / 3600, (total_sec % 3600) / 60);
+        return std::string(buf);
+      }
       if (id(timer_mode) == 5) {
         if (sscanf(conf.c_str(), "%d:%d:%d/%d:%d:%d", &on_h, &on_m, &on_s, &off_h, &off_m, &off_s) != 6)
           return std::string("--");
@@ -424,6 +493,15 @@ text_sensor:
       std::string conf = id(timer_conf_text).state;
       int on_h, on_m, on_s, off_h, off_m, off_s;
       char buf[16];
+      if (id(timer_mode) == 6) {
+        uint32_t elapsed = millis() - id(cd_start);
+        if (id(cd_off_ms) <= elapsed) return std::string("--");
+        long total_sec = (id(cd_off_ms) - elapsed + 999) / 1000;
+        if (total_sec < 60) snprintf(buf, sizeof(buf), "%lds", total_sec);
+        else if (total_sec < 3600) snprintf(buf, sizeof(buf), "%ldm %lds", total_sec / 60, total_sec % 60);
+        else snprintf(buf, sizeof(buf), "%ldh %ldm", total_sec / 3600, (total_sec % 3600) / 60);
+        return std::string(buf);
+      }
       if (id(timer_mode) == 5) {
         if (sscanf(conf.c_str(), "%d:%d:%d/%d:%d:%d", &on_h, &on_m, &on_s, &off_h, &off_m, &off_s) != 6)
           return std::string("--");
