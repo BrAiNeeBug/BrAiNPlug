@@ -23,6 +23,14 @@ esphome:
     - priority: 600  # after the switches are restored, before Zigbee starts
       then:
         - lambda: 'id(zb).set_enabled(id(zigbee_enable).state);'
+        # ZHA "Start-up behavior": add StartUpOnOff to the relay endpoint
+        - lambda: |-
+            const uint8_t modes[] = {0xFF, 0x01, 0x00};  // Last State, Always ON, Always OFF
+            uint8_t value = modes[id(power_mode_select).active_index().value_or(0)];
+            // ignored for endpoints without an On/Off server cluster
+            for (uint8_t ep = 1; ep <= 8; ep++)
+              id(zb).add_attr<uint8_t>(ep, EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_CLUSTER_SERVER,
+                                       EZB_ZCL_ATTR_ON_OFF_START_UP_ON_OFF_ID, 1, EZB_ZCL_ATTR_TYPE_ENUM8, 0, value);
     - priority: -110
       then:
         - script.execute: time_sync
@@ -141,6 +149,49 @@ time:
       - lambda: 'id(sntp_done) = true;'
 
 interval:
+  # keep ZHA "Start-up behavior" and PowerONMode in sync (no extra entity)
+  - interval: 500ms
+    then:
+      - lambda: |-
+          if (!id(zb).is_started()) return;
+          const uint8_t modes[] = {0xFF, 0x01, 0x00};
+          const char *names[] = {"Last State", "Always ON", "Always OFF"};
+          static int synced = -1;
+          uint8_t want = modes[id(power_mode_select).active_index().value_or(0)];
+          int selected = -1;
+          if (!esp_zigbee_lock_acquire(10 / portTICK_PERIOD_MS)) return;
+          for (uint8_t ep = 1; ep <= 8; ep++) {
+            auto attr = ezb_zcl_get_attr_desc(ep, EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_CLUSTER_SERVER,
+                                              EZB_ZCL_ATTR_ON_OFF_START_UP_ON_OFF_ID, EZB_ZCL_STD_MANUF_CODE);
+            if (attr == EZB_INVALID_ZCL_ATTR_DESC) continue;
+            uint8_t value = want;
+            ezb_zcl_attr_desc_get_value(attr, &value);
+            if (value == want) {
+              synced = want;
+              break;
+            }
+            // PowerONMode unchanged -> the new value came from Zigbee
+            if (synced == want) {
+              for (int i = 0; i < 3; i++)
+                if (modes[i] == value) selected = i;
+            }
+            if (selected >= 0) {
+              synced = value;
+            } else {
+              // changed locally, or unsupported "Toggle": write PowerONMode back
+              ezb_zcl_set_attr_value(ep, EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_CLUSTER_SERVER,
+                                     EZB_ZCL_ATTR_ON_OFF_START_UP_ON_OFF_ID, EZB_ZCL_STD_MANUF_CODE, &want, false);
+              synced = want;
+            }
+            break;
+          }
+          esp_zigbee_lock_release();
+          if (selected >= 0) {
+            auto call = id(power_mode_select).make_call();
+            call.set_option(names[selected]);
+            call.perform();
+            global_preferences->sync();
+          }
   # wifi_signal publishes nothing while disconnected, so set 0 ourselves
   - interval: 1s
     then:
