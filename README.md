@@ -4,6 +4,12 @@
 [![Platform](https://img.shields.io/badge/platform-ESP8266%20%2F%20ESP32-orange.svg)](https://www.espressif.com/)
 [![License](https://img.shields.io/badge/license-BrAiNPub_OSO_FFA-green.svg)](https://bk-net.tk)
 
+![WiFi](https://img.shields.io/badge/WiFi-ready-2ea44f?style=for-the-badge)
+![Bluetooth LE](https://img.shields.io/badge/Bluetooth_LE-ESP32-0a66c2?style=for-the-badge)
+![Zigbee](https://img.shields.io/badge/Zigbee-ESP32--C6-e5484d?style=for-the-badge)
+![MQTT](https://img.shields.io/badge/MQTT-supported-8a2be2?style=for-the-badge)
+![Home Assistant](https://img.shields.io/badge/Home_Assistant-compatible-18bcf2?style=for-the-badge)
+
 ESPHome based smart plug firmware for **ESP8266 / ESP8285 and ESP32**.
 
 (self maintained repo no releases! Newest Version always in "main")
