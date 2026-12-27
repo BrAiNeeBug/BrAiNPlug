@@ -10,7 +10,7 @@ ESPHome based smart plug firmware for **ESP8266 / ESP8285 and ESP32**.
 
 BrAiNPlug adds advanced timer handling, power recovery behavior, persistent runtime tracking and optional power monitoring to compatible smart plugs.
 
-The firmware is designed to work with Home Assistant through ESPHome and provides a local web interface. Since **v1.6.0**, MQTT control is available on ESP8266 / ESP8285 and ESP32, while direct browser control over **Bluetooth Low Energy (BLE)** is available on ESP32.
+The firmware is designed to work with Home Assistant through ESPHome and provides a local web interface. Since **v1.6.0**, MQTT control is available on ESP8266 / ESP8285 and ESP32, while direct browser control over **Bluetooth Low Energy (BLE)** is available on ESP32. Since **v1.6.5**, **Zigbee** is available on the ESP32-C6, running alongside WiFi and BLE.
 
 **🔗 [BrAiNPlug-Control](https://braineebug.github.io/BrAiNPlug/web/bpc.html)**  
 Control your Plug directly through **BLE or MQTT**, or paint your weekly ON/OFF schedule on a grid.
@@ -45,6 +45,9 @@ Control your Plug directly through **BLE or MQTT**, or paint your weekly ON/OFF 
 - BLE authentication using HMAC-SHA256 challenge/response
 - Encrypted BLE link with button-confirmed pairing (bonding)
 - Optional BLE enable/disable switch on ESP32
+- Zigbee on ESP32-C6 (tested with ZHA), together with WiFi and BLE
+- `Zigbee` and `WiFi` switches, hourly time sync while WiFi is off
+- ZHA *Identify* button blinks the plug blue/red
 
 <img width="50%" height="59%" alt="image" src="https://github.com/user-attachments/assets/e9366ab6-a811-4db1-82c9-e3a71903d5fc" />
 
@@ -60,9 +63,14 @@ BrAiNPlug/
 ├── base-brainplug.yaml
 ├── base-brainplug-esp32.yaml
 ├── pwrmeter-brainplug.yaml
-├── brainplug_components/ble_auth.h
-├── devices/brainplug-configs.nfo
-└── docs/web/bpc.html
+├── pwrmeter-brainplug-esp8266.yaml
+├── pwrmeter-bl0942-brainplug.yaml
+├── zigbee-brainplug.yaml
+├── brainplug_components/
+│   ├── ble_auth/
+│   └── zigbee/
+├── devices/
+└── web/bpc.html
 ```
 
 ### `base-brainplug.yaml`
@@ -75,17 +83,29 @@ Main firmware package for **ESP32** devices.
 
 ### `pwrmeter-brainplug.yaml`
 
-Optional power-meter package for devices using an **HLW8012 / BL0937** compatible measurement circuit.
+Power-meter package for **HLW8012 / BL0937** on ESP32 (includes the BLE measurement values).
 
-### `brainplug-configs.nfo`
+### `pwrmeter-brainplug-esp8266.yaml`
 
-Contains the device-specific configurations and pin/calibration values for supported plugs.
+The same package for ESP8266 / ESP8285, without BLE.
 
-### `brainplug_components/ble_auth.h`
+### `pwrmeter-bl0942-brainplug.yaml`
 
-BLE authentication helper used by the ESP32 implementation. It provides the HMAC-SHA256 challenge/response authentication used by BrAiNPlug-Control.
+Power-meter package for the **BL0942** (UART), used by the ALL3079-S.
 
-### `docs/web/bpc.html`
+### `zigbee-brainplug.yaml`
+
+Zigbee package for **ESP32-C6 / H2**, loaded on top of the ESP32 base package.
+
+### `devices/`
+
+Device configurations with pin and calibration values, plus `brainplug-configs.nfo`.
+
+### `brainplug_components/`
+
+`ble_auth` provides the HMAC-SHA256 challenge/response authentication. `zigbee` is the ESPHome Zigbee component with BrAiNPlug changes.
+
+### `web/bpc.html`
 
 BrAiNPlug-Control web application. It supports both Web Bluetooth and MQTT connections.
 
@@ -467,9 +487,9 @@ A link to a small Tasmota firmware update helper is shown once "Tasmota" is sele
 ---
 # Zigbee on the ALLNET ALL3079-S (ESP32-C6)
 
-> **Status: experimental.** The configs pass `esphome config`, but the partition table update and Zigbee operation are not confirmed on hardware yet.
+Tested and working with **ZHA**, with WiFi, Bluetooth and Zigbee connected at the same time. Zigbee2MQTT is untested. Requires **ESPHome 2026.12.x**.
 
-The plug keeps all BrAiNPlug features and gets two extra switches, `Zigbee` and `WiFi`. Only the WiFi access point / captive portal is removed (not allowed together with Zigbee).
+The plug keeps all BrAiNPlug features and gets two extra switches, `Zigbee` and `WiFi`. Only the WiFi access point / captive portal is removed (ESPHome does not allow it together with Zigbee).
 
 ## 1. Stock firmware -> preinstaller
 
@@ -492,7 +512,7 @@ The partition table update needs the command line.
 1. Install **Python Install Manager** (Microsoft Store).
 2. Install **Git for Windows** (git-scm.com).
 3. Only if the install asks for C++ build tools: **Desktop development with C++**.
-4. Create `C:\esp` and copy `devices/all3079s-zigbee.yaml` and your `secrets.yaml` into it.
+4. Create `C:\esp` and copy `devices/all3079s-zigbee.yaml` and your `secrets.yaml` into it. This config needs the secrets `ble_key` and `all3079s_encryption_key` besides the WiFi and web ones.
 5. Open PowerShell in that folder:
 
 ```
@@ -519,13 +539,46 @@ py -3.13 -m esphome upload --device <IP> all3079s-zigbee.yaml
 
 **Warning:** losing power during the partition table update can brick the plug (serial flashing needed). The relay may switch off during reboots. Stop if the first command reports an error.
 
-## 4. After flashing
+## 4. Pairing
 
 - The log must show the new partition table with `zb_fct` (no `spiffs`). **Do not turn Zigbee on before that.**
-- Enable permit join in ZHA / Zigbee2MQTT, then turn on `Zigbee`. The plug reboots and turns WiFi off.
-- While WiFi is off, it wakes up at boot and every hour to sync the time (`time_sync_interval`).
-- Hold the button 5-15 s to turn WiFi back on (the relay toggles once on press).
-- `zigbee_router: "true"` is only stable with WiFi off. Use `"false"` to run as end device with WiFi on.
+- Enable permit join in ZHA, then turn on the `Zigbee` switch. The plug reboots and turns WiFi off.
+- The blue LED blinks while the plug is searching for a network.
+- Turn WiFi on again any time with the `WiFi` switch, or hold the button 5-15 s (the relay toggles once on press).
+
+## What you get over Zigbee
+
+| Type | Entities |
+|---|---|
+| Switches | Relay, ChildLock, Bluetooth, Zigbee, WiFi |
+| Sensors | Power, Current, Voltage, TotalEnergy, WiFiSignal |
+| Button | Identify |
+
+PowerONMode, TimerMode, TimerConf, eFuse settings, the text sensors and the `Restart` / `ResetTotalEnergy` buttons are **not** available over Zigbee. Use the web interface, the ESPHome integration or BLE for those.
+
+- **State sync:** switch states are sent on every change, after every boot or rejoin and every 5 minutes.
+- **Identify:** the plug blinks blue/red for 15 seconds.
+- **WiFiSignal** shows the last known value while WiFi is off.
+- **eFuse:** the 10 A limit of this plug is always enforced.
+
+## WiFi, time sync and router mode
+
+While the `WiFi` switch is off, WiFi is woken up briefly at boot and every hour to sync the time (`time_sync_interval`).
+
+WiFi, BLE and Zigbee share one 2.4 GHz radio. With `zigbee_router: "true"` (default) Zigbee packets can get lost while WiFi is on. If devices routing through the plug drop out, turn WiFi off or set `zigbee_router: "false"` (end device).
+
+## Energy dashboard
+
+ZHA reports `TotalEnergy` without an energy device class. For the Home Assistant energy dashboard, create a helper (**Template → Sensor**):
+
+- State: `{{ states('sensor.YOUR_PLUG_TOTALENERGY') }}`
+- Unit `kWh`, device class `energy`, state class `total_increasing`
+
+## After firmware updates
+
+If an update adds or removes Zigbee entities, delete the device in ZHA and pair it again. ZHA keeps the old entities otherwise.
+
+---
 
 # Installation
 
@@ -1262,7 +1315,7 @@ Calibration values from another plug should not automatically be copied to a dif
 Known issues:
 None
 
-Released: **2026-12-26**
+Released: **2026-12-27**
 
 Highlights:
 
@@ -1271,6 +1324,7 @@ Highlights:
 - Authenticated BLE GATT interface
 - Encrypted BLE link, pairing confirmed with the plug button
 - BrAiNPlug-Control supports both MQTT and BLE
+- Zigbee on the ALLNET ALL3079-S (ESP32-C6)
 
 Platform:
 
@@ -1285,6 +1339,9 @@ Main firmware packages:
 base-brainplug.yaml
 base-brainplug-esp32.yaml
 pwrmeter-brainplug.yaml
+pwrmeter-brainplug-esp8266.yaml
+pwrmeter-bl0942-brainplug.yaml
+zigbee-brainplug.yaml
 ```
 
 # Credits
