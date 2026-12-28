@@ -19,10 +19,17 @@ external_components:
 esphome:
   includes:
     - <esp_sntp.h>
+  platformio_options:
+    build_flags:
+      - -DUSE_ZB_CLUSTER_TIME  # for the ZigbeeTime test
   on_boot:
     - priority: 600  # after the switches are restored, before Zigbee starts
       then:
         - lambda: 'id(zb).set_enabled(id(zigbee_enable).state);'
+        # ZigbeeTime test: Time cluster (client + server) on the first endpoint
+        - lambda: |-
+            id(zb).add_cluster(1, EZB_ZCL_CLUSTER_ID_TIME, EZB_ZCL_CLUSTER_CLIENT);
+            id(zb).add_cluster(1, EZB_ZCL_CLUSTER_ID_TIME, EZB_ZCL_CLUSTER_SERVER);
         # ZHA "Start-up behavior": add StartUpOnOff to the relay endpoint
         - lambda: |-
             const uint8_t modes[] = {0xFF, 0x01, 0x00, 0x02};  // Last State, Always ON, Always OFF, Toggle
@@ -139,7 +146,29 @@ binary_sensor:
         then:
           - switch.turn_on: wifi_enable
 
+# ZigbeeTime test: only shown in the web UI, the system clock is not touched
+text_sensor:
+  - platform: template
+    name: "ZigbeeTime"
+    icon: "mdi:clock-check-outline"
+    entity_category: diagnostic
+    update_interval: 5s
+    lambda: |-
+      if (id(zb_time_utc) == 0) return {"no time received"};
+      uint32_t age = (millis() - id(zb_time_at)) / 1000;
+      // Zigbee counts seconds since 2000-01-01 UTC
+      auto t = ESPTime::from_epoch_local((time_t) id(zb_time_utc) + 946684800 + age);
+      char buf[48];
+      snprintf(buf, sizeof(buf), "%s (sync %us ago)", t.strftime("%Y-%m-%d %H:%M:%S").c_str(), (unsigned) age);
+      return {buf};
+
 globals:
+  - id: zb_time_utc
+    type: uint32_t
+    initial_value: "0"
+  - id: zb_time_at
+    type: uint32_t
+    initial_value: "0"
   - id: sntp_done
     type: bool
     initial_value: "false"
@@ -150,6 +179,35 @@ time:
       - lambda: 'id(sntp_done) = true;'
 
 interval:
+  # ZigbeeTime test: ask the network (normally the coordinator) for the time
+  - interval: 30s
+    then:
+      - lambda: |-
+          static bool registered = false;
+          if (!id(zb).is_joined()) return;
+          if (!esp_zigbee_lock_acquire(10 / portTICK_PERIOD_MS)) return;
+          if (!registered) {
+            ezb_zcl_time_interface_t iface = {
+              .get_utc_time = []() -> uint32_t {
+                if (id(zb_time_utc) == 0) return 0xFFFFFFFF;  // invalid
+                return id(zb_time_utc) + (millis() - id(zb_time_at)) / 1000;
+              },
+              .set_utc_time = [](uint32_t utc) {
+                if (utc == 0xFFFFFFFF) return;
+                id(zb_time_at) = millis();
+                id(zb_time_utc) = utc;
+              },
+            };
+            registered = ezb_zcl_time_server_interface_register(1, iface) == EZB_ERR_NONE;
+          }
+          if (registered) {
+            ezb_zcl_time_server_synchronize_time(1, 10, [](ezb_err_t status) {
+              ESP_LOGI("zb_time", "sync result: %d", (int) status);
+            }, EZB_ZCL_TIME_SERVER_RANK_SYNCHRONIZED);
+          } else {
+            ESP_LOGW("zb_time", "could not register the time interface");
+          }
+          esp_zigbee_lock_release();
   # keep ZHA "Start-up behavior" and PowerONMode in sync (no extra entity)
   - interval: 500ms
     then:
