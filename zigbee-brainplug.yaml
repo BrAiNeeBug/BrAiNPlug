@@ -21,9 +21,8 @@ esphome:
   includes:
     - <esp_sntp.h>
     - <sys/time.h>
-  platformio_options:
-    build_flags:
-      - -DUSE_ZB_CLUSTER_TIME  # Time cluster for ZigbeeTime
+  build_flags:
+    - -DUSE_ZB_CLUSTER_TIME  # Time cluster for ZigbeeTime
   on_boot:
     - priority: 600  # after the switches are restored, before Zigbee starts
       then:
