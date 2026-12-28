@@ -87,13 +87,22 @@ switch:
     on_turn_on:
       - if:
           condition:
-            lambda: 'return id(booted_flag);'
+            # already running (see lock below) -> nothing to do
+            lambda: 'return id(booted_flag) && !id(zb).is_started();'
           then:
             - switch.turn_off: wifi_enable
             - delay: 1s
             - script.execute: zigbee_apply
     on_turn_off:
-      - script.execute: zigbee_apply
+      - if:
+          condition:
+            # lock: Zigbee cannot be switched off while WiFi is off
+            lambda: 'return id(booted_flag) && !id(wifi_enable).state;'
+          then:
+            - delay: 300ms
+            - switch.turn_on: zigbee_enable
+          else:
+            - script.execute: zigbee_apply
   - platform: template
     name: "WiFi"
     id: wifi_enable
