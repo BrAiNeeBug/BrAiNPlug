@@ -166,6 +166,7 @@ text_sensor:
       char buf[48];
       snprintf(buf, sizeof(buf), "%s (sync %us ago)", t.strftime("%Y-%m-%d %H:%M:%S").c_str(), (unsigned) age);
       return {buf};
+    disabled_by_default: true
 
 globals:
   - id: zb_time_utc
