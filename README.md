@@ -565,6 +565,7 @@ py -3.13 -m esphome upload --device <IP> all3079s-zigbee.yaml
 - The log must show the new partition table with `zb_fct` (no `spiffs`). **Do not turn Zigbee on before that.**
 - Enable permit join in ZHA, then turn on the `Zigbee` switch. The plug reboots and turns WiFi off.
 - The blue LED blinks while the plug is searching for a network.
+- After an update that adds the start-up or time features, use **Reconfigure** in ZHA (or pair again).
 - Turn WiFi on again any time with the `WiFi` switch, or hold the button 5-15 s (the relay toggles once on press).
 
 ## What you get over Zigbee
@@ -573,18 +574,25 @@ py -3.13 -m esphome upload --device <IP> all3079s-zigbee.yaml
 |---|---|
 | Switches | Relay, ChildLock, Bluetooth, Zigbee, WiFi |
 | Sensors | Power, Current, Voltage, TotalEnergy, WiFiSignal |
+| Select | Start-up behavior (= `PowerONMode`) |
 | Button | Identify |
 
-PowerONMode, TimerMode, TimerConf, eFuse settings, the text sensors and the `Restart` / `ResetTotalEnergy` buttons are **not** available over Zigbee. Use the web interface, the ESPHome integration or BLE for those.
+`LEDMode`, TimerMode, TimerConf, eFuse settings, the text sensors and the `Restart` / `ResetTotalEnergy` buttons are **not** available over Zigbee. Use the web interface, the ESPHome integration or BLE for those.
 
-- **State sync:** switch states are sent on every change, after every boot or rejoin and every 5 minutes.
+- **State sync:** switch states are sent on every change, after every boot or rejoin and every 5 minutes. A command blocked by `ChildLock` is reverted in ZHA.
+- **Start-up behavior:** `PreviousValue`, `On`, `Off` and `Toggle` map to `Last State`, `Always ON`, `Always OFF` and `Toggle`. Changes made in the web UI or BLE are reported to ZHA.
+- **Zigbee switch:** cannot be turned off while WiFi is off, so the plug stays reachable over the network. Turning WiFi off while Zigbee is already off is allowed (BLE and button only).
 - **Identify:** the plug blinks blue/red for 15 seconds.
-- **WiFiSignal** shows the last known value while WiFi is off.
+- **WiFiSignal** shows `0` while WiFi is off (`off` in BrAiNPlug-Control).
 - **eFuse:** the 10 A limit of this plug is always enforced.
 
 ## WiFi, time sync and router mode
 
-While the `WiFi` switch is off, WiFi is woken up briefly at boot and every hour to sync the time (`time_sync_interval`).
+While the `WiFi` switch is off, the clock is set from the **Zigbee network** (Time cluster, normally provided by the coordinator). It is requested every 10 s until the first answer, then once a minute. The last received time is shown in the web UI as `ZigbeeTime`.
+
+WiFi is only woken up as a fallback, if a clock based timer (not `OFF` or `Countdown`) is active and no time arrived for `time_fallback_min` minutes (default `60`, 2 minutes after boot). Retries happen every 10 minutes.
+
+While WiFi is on, SNTP has priority.
 
 WiFi, BLE and Zigbee share one 2.4 GHz radio. With `zigbee_router: "true"` (default) Zigbee packets can get lost while WiFi is on. If devices routing through the plug drop out, turn WiFi off or set `zigbee_router: "false"` (end device).
 
@@ -1390,6 +1398,8 @@ Highlights:
 - Encrypted BLE link, pairing confirmed with the plug button
 - BrAiNPlug-Control supports both MQTT and BLE
 - Zigbee on the ALLNET ALL3079-S (ESP32-C6)
+- Clock from the Zigbee network, WiFi only as fallback
+- Zigbee start-up behavior linked to `PowerONMode`
 
 Platform:
 
