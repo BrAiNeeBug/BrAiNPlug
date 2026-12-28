@@ -10,7 +10,7 @@ substitutions:
   led_ignore_strapping: "false"
 
 esphome:
-  comment: BrAiN_Plug_1.6.7_ESP32
+  comment: BrAiN_Plug_1.6.8_ESP32
   name: ${device_name}
   friendly_name: ${friendly_name}
   min_version: 2026.11.0
@@ -202,6 +202,20 @@ select:
             else if (x == "Always ON") id(power_mode) = 1;
             else if (x == "Always OFF") id(power_mode) = 2;
     icon: "mdi:cog-clockwise"
+    entity_category: config
+    web_server:
+      sorting_weight: 3
+  - platform: template
+    name: "LEDMode"
+    id: led_option_select
+    optimistic: true
+    restore_value: true
+    options:
+      - "On when ON"
+      - "On when OFF"
+      - "Off"
+    initial_option: "On when ON"
+    icon: "mdi:led-on"
     entity_category: config
     web_server:
       sorting_weight: 3
@@ -720,7 +734,9 @@ interval:
             if (blink_state) id(led_out).turn_on();
             else id(led_out).turn_off();
           } else {
-            if (id(relay_physical).state) id(led_out).turn_on();
+            // LEDMode: 0 = on when ON, 1 = on when OFF, 2 = off (blinking is not affected)
+            int option = id(led_option_select).active_index().value_or(0);
+            if (option != 2 && id(relay_physical).state == (option == 0)) id(led_out).turn_on();
             else id(led_out).turn_off();
           }
 

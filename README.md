@@ -1,4 +1,4 @@
-<h1 align="center">🔌 BrAiNPlug 1.6.7</h1>
+<h1 align="center">🔌 BrAiNPlug 1.6.8</h1>
 
 <p align="center">
   <b>Smart plug firmware with brains, built on ESPHome</b>
@@ -835,6 +835,10 @@ Turns the relay off after boot.
 
 Switches to the opposite of the previous relay state on every boot, including software reboots.
 
+## LEDMode
+
+Web UI / ESPHome API only: `On when ON` (default), `On when OFF` or `Off`. Status blinking is not affected.
+
 ---
 
 # ChildLock
@@ -1368,15 +1372,17 @@ Calibration values from another plug should not automatically be copied to a dif
 
 ## Current Release
 
-**v1.6.7**  
+**v1.6.8**  
 
 Known issues:
 None
 
-Released: **2026-12-27**
+Released: **2026-12-28**
 
 Highlights:
 
+- New `LEDMode` setting (web UI / ESPHome API)
+- New `Toggle` PowerONMode
 - New `Countdown` timer mode
 - MQTT control and state integration
 - ESP32 Web Bluetooth control
