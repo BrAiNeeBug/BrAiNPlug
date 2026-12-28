@@ -773,7 +773,6 @@ text_sensor:
       snprintf(buf, sizeof(buf), "%02d:%02d:%02d", now.hour, now.minute, now.second);
       return std::string(buf);
     entity_category: diagnostic
-    disabled_by_default: true
   - platform: template
     name: "ActualDuration"
     id: relay_duration_display
