@@ -41,6 +41,15 @@ esphome:
                                        EZB_ZCL_ATTR_ON_OFF_START_UP_ON_OFF_ID, 1, EZB_ZCL_ATTR_TYPE_ENUM8,
                                        EZB_ZCL_ATTR_ACCESS_READ_WRITE | EZB_ZCL_ATTR_ACCESS_REPORTING, value);
 
+    # the restored "WiFi" switch does not run its actions at boot
+    - priority: -110
+      then:
+        - if:
+            condition:
+              switch.is_off: wifi_enable
+            then:
+              - wifi.disable:
+
 esp32:
   flash_size: 8MB
 
@@ -186,11 +195,13 @@ interval:
           settimeofday(&tv, nullptr);
           id(time_ok_at) = millis();
   # ZigbeeTime: ask the network (normally the coordinator) for the time
-  - interval: 60s
+  - interval: 10s
     then:
       - lambda: |-
           static bool registered = false;
           if (!id(zb).is_joined()) return;
+          // every 10s until the first answer, then once a minute
+          if (id(zb_time_utc) != 0 && millis() - id(zb_time_at) < 55000) return;
           if (!esp_zigbee_lock_acquire(10 / portTICK_PERIOD_MS)) return;
           if (!registered) {
             ezb_zcl_time_interface_t iface = {
