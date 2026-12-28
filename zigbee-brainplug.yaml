@@ -1,12 +1,13 @@
 # Zigbee upgrade for BrAiNPlug (ESP32-C6 / H2 only, ESPHome 2026.12.x)
 # Adds switches "Zigbee" and "WiFi". Hold the button 5 s to turn WiFi back on.
-# Turning Zigbee on turns WiFi off. While WiFi is off it is only woken up
-# to sync the time if a clock based timer is active (at boot, when the timer
-# mode is changed and every ${time_sync_interval}). Countdown needs no clock.
+# Turning Zigbee on turns WiFi off. While WiFi is off the clock is set from
+# the Zigbee network. WiFi is only woken up as a fallback if a clock based
+# timer is active and no time arrived for ${time_fallback_min} minutes
+# (2 minutes after boot). Countdown needs no clock.
 substitutions:
   # true = router (only stable while the WiFi switch is OFF), false = end device
   zigbee_router: "true"
-  time_sync_interval: "1h"
+  time_fallback_min: "60"
 
 external_components:
   - source:
@@ -19,14 +20,15 @@ external_components:
 esphome:
   includes:
     - <esp_sntp.h>
+    - <sys/time.h>
   platformio_options:
     build_flags:
-      - -DUSE_ZB_CLUSTER_TIME  # for the ZigbeeTime test
+      - -DUSE_ZB_CLUSTER_TIME  # Time cluster for ZigbeeTime
   on_boot:
     - priority: 600  # after the switches are restored, before Zigbee starts
       then:
         - lambda: 'id(zb).set_enabled(id(zigbee_enable).state);'
-        # ZigbeeTime test: Time cluster (client + server) on the first endpoint
+        # ZigbeeTime: Time cluster (client + server) on the first endpoint
         - lambda: |-
             id(zb).add_cluster(1, EZB_ZCL_CLUSTER_ID_TIME, EZB_ZCL_CLUSTER_CLIENT);
             id(zb).add_cluster(1, EZB_ZCL_CLUSTER_ID_TIME, EZB_ZCL_CLUSTER_SERVER);
@@ -39,9 +41,6 @@ esphome:
               id(zb).add_attr<uint8_t>(ep, EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_CLUSTER_SERVER,
                                        EZB_ZCL_ATTR_ON_OFF_START_UP_ON_OFF_ID, 1, EZB_ZCL_ATTR_TYPE_ENUM8,
                                        EZB_ZCL_ATTR_ACCESS_READ_WRITE | EZB_ZCL_ATTR_ACCESS_REPORTING, value);
-    - priority: -110
-      then:
-        - script.execute: time_sync
 
 esp32:
   flash_size: 8MB
@@ -55,17 +54,6 @@ zigbee:
     then:
       - delay: 3s
       - zigbee.report: zb
-
-select:
-  # timer enabled while WiFi is off -> fetch time right away
-  - id: !extend timer_mode_select
-    on_value:
-      then:
-        - if:
-            condition:
-              lambda: 'return id(booted_flag);'
-            then:
-              - script.execute: time_sync
 
 switch:
   - id: !extend relay
@@ -146,7 +134,7 @@ binary_sensor:
         then:
           - switch.turn_on: wifi_enable
 
-# ZigbeeTime test: only shown in the web UI, the system clock is not touched
+# Last time received from the Zigbee network (web UI)
 text_sensor:
   - platform: template
     name: "ZigbeeTime"
@@ -169,6 +157,9 @@ globals:
   - id: zb_time_at
     type: uint32_t
     initial_value: "0"
+  - id: time_ok_at  # millis() of the last good time (Zigbee or SNTP)
+    type: uint32_t
+    initial_value: "0"
   - id: sntp_done
     type: bool
     initial_value: "false"
@@ -176,11 +167,27 @@ globals:
 time:
   - id: !extend timesrc
     on_time_sync:
-      - lambda: 'id(sntp_done) = true;'
+      - lambda: |-
+          id(sntp_done) = true;
+          id(time_ok_at) = millis();
 
 interval:
-  # ZigbeeTime test: ask the network (normally the coordinator) for the time
-  - interval: 30s
+  # set the system clock from Zigbee (SNTP has priority while WiFi is on)
+  - interval: 1s
+    then:
+      - lambda: |-
+          static uint32_t applied = 0;
+          if (id(zb_time_at) == applied) return;
+          applied = id(zb_time_at);
+          // seconds since 2000-01-01, ignore anything before 2025
+          if (id(zb_time_utc) < 788000000UL) return;
+          if (id(wifi_enable).state && id(timesrc).now().is_valid()) return;
+          struct timeval tv = {};
+          tv.tv_sec = (time_t) id(zb_time_utc) + 946684800;
+          settimeofday(&tv, nullptr);
+          id(time_ok_at) = millis();
+  # ZigbeeTime: ask the network (normally the coordinator) for the time
+  - interval: 60s
     then:
       - lambda: |-
           static bool registered = false;
@@ -321,10 +328,18 @@ interval:
       - lambda: |-
           if (id(zigbee_enable).state && !id(zb).is_joined()) id(led_mode) = 1;
           else id(led_mode) = id(wifi_enable).state ? 0 : 2;
-  - interval: ${time_sync_interval}
-    startup_delay: ${time_sync_interval}
+  # fallback: wake WiFi only if no time arrives
+  - interval: 10s
     then:
-      - script.execute: time_sync
+      - lambda: |-
+          static uint32_t last_try = 0;
+          if (id(wifi_enable).state || id(timer_mode) < 1 || id(timer_mode) > 5) return;
+          uint32_t now = millis();
+          uint32_t limit = id(time_ok_at) ? ${time_fallback_min} * 60000UL : 120000UL;
+          if (now - id(time_ok_at) < limit) return;
+          if (last_try != 0 && now - last_try < 600000UL) return;  // retry every 10 min
+          last_try = now;
+          id(time_sync).execute();
 
 script:
   # A Zigbee command changes the attribute before ChildLock blocks it, and an
