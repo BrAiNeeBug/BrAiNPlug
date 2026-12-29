@@ -11,6 +11,7 @@ ESP8266 / ESP8285 · ESP32 · ESP32-C6</p>
 
 <p align="center">
   <a href="https://braineebug.github.io/BrAiNPlug/web/bpc.html">🎛️ BrAiNPlug-Control</a> ·
+  <a href="https://braineebug.github.io/BrAiNPlug/web/builder.html">⛏ BrAiNPlug-Builder(TESTDONTUSE)</a> ·
   <a href="ADVANCED.md">📖 Advanced README</a>
 </p>
 
