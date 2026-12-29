@@ -16,7 +16,7 @@ ESP8266 / ESP8285 · ESP32 · ESP32-C6</p>
 
 ## Features
 
-- Timers: Daily, Weekly (grid builder), Duration, Countdown
+- Plant Friendly Timers: Daily, Weekly (grid builder), Duration, Countdown
 - ChildLock, power-on behavior (incl. Toggle), LED mode
 - Power monitoring, TotalEnergy, software eFuse (on supported plugs)
 - Web UI, Home Assistant, MQTT
