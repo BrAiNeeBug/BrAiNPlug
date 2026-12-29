@@ -1,0 +1,25 @@
+# Firmware for web/builder.html: personal data is patched into the .bin
+substitutions:
+  device_name: nousa8t
+  friendly_name: nousa8t
+  esp32_board: esp32dev
+  esp32_variant: esp32
+  relay_pin: GPIO13
+  led_pin: GPIO02
+  led_ignore_strapping: "true"
+  button_pin: GPIO04
+  sel_pin: GPIO14
+  cf_pin: GPIO27
+  cf1_pin: GPIO26
+  voltage_divider: "1514"
+  current_resistor: "0.001271"
+  power_multiply: "1.310"
+  localdomain: ".local"
+  mqttbroker: "homeassistant.local"
+  ble_pin: '" + bp_ble_key() + "'  # ends up inside "..." in the BLE auth lambda
+  log_lvl_boot: "NONE"
+
+packages:
+  p0: !include ../../base-brainplug-esp32.yaml
+  p1: !include ../../pwrmeter-brainplug.yaml
+  builder: !include builder_common.yml

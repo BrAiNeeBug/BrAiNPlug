@@ -1,0 +1,48 @@
+# shared by all web builder firmwares
+esphome:
+  name_add_mac_suffix: true
+  includes:
+    - bp_cfg.h
+  on_boot:
+    - priority: 600
+      then:
+        - lambda: |-
+            static std::string web = bp_web_password();
+            web_server_base::global_web_server_base->set_auth_password(web.c_str());
+    - priority: -200
+      then:
+        - lambda: |-
+            // apply WiFi data only when it is new, so a later portal change stays
+            // not while the "WiFi" switch is off (Zigbee)
+            if (bp_ssid().empty() || wifi::global_wifi_component->is_disabled()) return;
+            uint32_t hash = fnv1_hash(bp_ssid() + "\n" + bp_wifi_password());
+            if (hash == id(bp_wifi_hash)) return;
+            wifi::global_wifi_component->save_wifi_sta(bp_ssid(), bp_wifi_password());
+            id(bp_wifi_hash) = hash;
+            global_preferences->sync();
+
+globals:
+  - id: bp_wifi_hash
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
+
+# WiFi comes from the builder or the captive portal
+wifi:
+  ssid: !remove
+  password: !remove
+
+api:
+  encryption:
+  reboot_timeout: 0s
+
+web_server:
+  ota: !remove
+  local: false
+
+# network OTA gets a random key per build, updates go through the web UI
+ota:
+  - platform: esphome
+    encryption:
+      key: !secret ota_key
+  - platform: web_server

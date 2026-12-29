@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrAiNPlug Builder</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f4f5f7; --card:#fff; --text:#1c1e21; --line:#c9ccd1; --accent:#2ea44f; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111214; --card:#1b1d21; --text:#e8e9eb; --line:#3a3d43; } }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--text); font:16px system-ui,sans-serif; }
+  main { max-width:420px; margin:auto; background:var(--card); padding:20px; border-radius:12px; }
+  label { display:block; margin-top:12px; }
+  input:not([type=checkbox]), select, button { box-sizing:border-box; width:100%; margin-top:4px; padding:10px; font:inherit;
+    border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--text); }
+  button { margin-top:16px; background:var(--accent); color:#fff; border:0; }
+  small { opacity:.7; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🔌 BrAiNPlug Builder</h1>
+  <small>Your data is written into the firmware right here in the browser. Nothing is uploaded.</small>
+  <form id="form">
+    <label>Plug<select id="device"><option value="nousa8t">NOUS A8T</option><option value="all3079s">ALLNET ALL3079-S (Zigbee)</option></select></label>
+    <label>WiFi name<input id="ssid" required autocomplete="off" autocapitalize="off"></label>
+    <label>WiFi password<input id="wifi" type="password" minlength="8"></label>
+    <label>Web UI password (user "admin")<input id="web" type="password" required minlength="8"></label>
+    <label>Bluetooth key<input id="ble" type="password" required minlength="6"></label>
+    <label><input id="remember" type="checkbox"> Remember in this browser (stored unencrypted)</label>
+    <button>Download firmware</button>
+  </form>
+  <p id="status"></p>
+</main>
+<script src="builder.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const names = ['ssid', 'wifi', 'web', 'ble'];
+const KEY = 'brainplug-builder';
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  if (saved) { names.forEach(n => $(n).value = saved[n] || ''); $('remember').checked = true; }
+} catch (e) {}
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const values = Object.fromEntries(names.map(n => [n, $(n).value]));
+  try {
+    if ($('remember').checked) localStorage.setItem(KEY, JSON.stringify(values));
+    else localStorage.removeItem(KEY);
+  } catch (err) {}
+  try {
+    $('status').textContent = 'Building…';
+    const res = await fetch(`fw/${$('device').value}.bin`, { cache: 'no-store' });
+    if (!res.ok) throw new Error('No firmware found, run the builder workflow first');
+    const bin = await patchFirmware(await res.arrayBuffer(), values);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([bin], { type: 'application/octet-stream' }));
+    a.download = `brainplug-${$('device').value}.bin`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    $('status').textContent = 'Done. Upload the file in the web UI of your plug.';
+  } catch (err) {
+    $('status').textContent = err.message;
+  }
+});
+</script>
+</body>
+</html>
