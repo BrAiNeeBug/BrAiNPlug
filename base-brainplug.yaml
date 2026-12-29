@@ -154,6 +154,7 @@ select:
       sorting_weight: 2
   - platform: template
     name: "LEDMode"
+    disabled_by_default: true
     id: led_option_select
     optimistic: true
     restore_value: true
@@ -442,6 +443,7 @@ text_sensor:
     entity_category: diagnostic
   - platform: template
     name: "ActualDuration"
+    disabled_by_default: true
     id: relay_duration_display
     #state_topic: "${device_name}/text_sensor/actualduration/state" #needed for mqtt idk..
     lambda: |-
@@ -473,6 +475,7 @@ text_sensor:
     disabled_by_default: true
   - platform: template
     name: "Timer0NDuration"
+    disabled_by_default: true
     id: timer_on_duration_display
     update_interval: 5s
     lambda: |-
@@ -510,6 +513,7 @@ text_sensor:
       sorting_weight: 7
   - platform: template
     name: "TimerOFFDuration"
+    disabled_by_default: true
     id: timer_off_duration_display
     update_interval: 5s
     lambda: |-

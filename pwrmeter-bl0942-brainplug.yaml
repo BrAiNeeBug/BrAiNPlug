@@ -170,6 +170,7 @@ select:
 number:
   - platform: template
     name: "eFuseCustom"
+    disabled_by_default: true
     id: efuse_custom
     unit_of_measurement: "A"
     min_value: 0.1
@@ -185,6 +186,7 @@ number:
 text_sensor:
   - platform: template
     name: "eFuseStatus"
+    disabled_by_default: true
     id: efuse_status
     icon: "mdi:fuse"
     entity_category: diagnostic
