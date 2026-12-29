@@ -276,6 +276,7 @@ text:
 web_server:
   port: 80
   version: 3
+  local: true  # embed the UI, the access point has no internet
   auth:
     password: !secret webgui_password
     username: admin
