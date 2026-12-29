@@ -13,38 +13,58 @@ esphome:
   name: ${device_name}
   friendly_name: ${friendly_name}
   on_boot:
-    priority: -100
-    then:
-      - lambda: |-
-          if (id(power_mode) == 1) {
-            if (!id(relay_physical).state) id(relay_physical).turn_on();
-          } else if (id(power_mode) == 2) {
-            if (id(relay_physical).state) id(relay_physical).turn_off();
-          } else if (id(power_mode) == 3) {  // Toggle: opposite of the state before the restart
-            bool target = id(relay_state) != 1;
-            if (target) id(relay_physical).turn_on();
-            else id(relay_physical).turn_off();
-            id(relay_state) = target ? 1 : 0;
-            global_preferences->sync();  // keep it even if power is cut right away
-          } else {
-            if (id(relay_state) == 1) {
+    # AP open -> "/" shows the captive portal instead of the web UI, which
+    # needs internet. Must be registered before web_server.
+    - priority: 600
+      then:
+        - lambda: |-
+            class RootRedirect : public AsyncWebHandler {
+             public:
+              bool canHandle(AsyncWebServerRequest *request) const override {
+                auto *portal = captive_portal::global_captive_portal;
+                if (portal == nullptr || !portal->is_active() || request->method() != HTTP_GET) return false;
+            #ifdef USE_ESP32
+                char buf[AsyncWebServerRequest::URL_BUF_SIZE];
+                return request->url_to(buf) == "/";
+            #else
+                return request->url() == "/";
+            #endif
+              }
+              void handleRequest(AsyncWebServerRequest *request) override { request->redirect("/wifi"); }
+            };
+            web_server_base::global_web_server_base->add_handler_without_auth(new RootRedirect());
+    - priority: -100
+      then:
+        - lambda: |-
+            if (id(power_mode) == 1) {
               if (!id(relay_physical).state) id(relay_physical).turn_on();
-            } else {
+            } else if (id(power_mode) == 2) {
               if (id(relay_physical).state) id(relay_physical).turn_off();
+            } else if (id(power_mode) == 3) {  // Toggle: opposite of the state before the restart
+              bool target = id(relay_state) != 1;
+              if (target) id(relay_physical).turn_on();
+              else id(relay_physical).turn_off();
+              id(relay_state) = target ? 1 : 0;
+              global_preferences->sync();  // keep it even if power is cut right away
+            } else {
+              if (id(relay_state) == 1) {
+                if (!id(relay_physical).state) id(relay_physical).turn_on();
+              } else {
+                if (id(relay_physical).state) id(relay_physical).turn_off();
+              }
             }
-          }
-          uint32_t rtc_data[2];
-          ESP.rtcUserMemoryRead(0, rtc_data, sizeof(rtc_data));
-          if (rtc_data[0] == 0xC0FFEE42 && rtc_data[1] > 1700000000) {
-            id(last_switch_time) = (int) rtc_data[1];
-          } else {
-            id(last_switch_time) = 0;
-            rtc_data[0] = 0xC0FFEE42;
-            rtc_data[1] = 0;
-            ESP.rtcUserMemoryWrite(0, rtc_data, sizeof(rtc_data));
-          }
-          if (id(timer_mode) == 6) id(timer_mode_select).make_call().set_option("OFF").perform();
-          id(booted_flag) = true;
+            uint32_t rtc_data[2];
+            ESP.rtcUserMemoryRead(0, rtc_data, sizeof(rtc_data));
+            if (rtc_data[0] == 0xC0FFEE42 && rtc_data[1] > 1700000000) {
+              id(last_switch_time) = (int) rtc_data[1];
+            } else {
+              id(last_switch_time) = 0;
+              rtc_data[0] = 0xC0FFEE42;
+              rtc_data[1] = 0;
+              ESP.rtcUserMemoryWrite(0, rtc_data, sizeof(rtc_data));
+            }
+            if (id(timer_mode) == 6) id(timer_mode_select).make_call().set_option("OFF").perform();
+            id(booted_flag) = true;
 
 preferences:
   flash_write_interval: 30s

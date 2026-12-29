@@ -15,6 +15,26 @@ esphome:
   friendly_name: ${friendly_name}
   min_version: 2026.11.0
   on_boot:
+    # AP open -> "/" shows the captive portal instead of the web UI, which
+    # needs internet. Must be registered before web_server.
+    - priority: 600
+      then:
+        - lambda: |-
+            class RootRedirect : public AsyncWebHandler {
+             public:
+              bool canHandle(AsyncWebServerRequest *request) const override {
+                auto *portal = captive_portal::global_captive_portal;
+                if (portal == nullptr || !portal->is_active() || request->method() != HTTP_GET) return false;
+            #ifdef USE_ESP32
+                char buf[AsyncWebServerRequest::URL_BUF_SIZE];
+                return request->url_to(buf) == "/";
+            #else
+                return request->url() == "/";
+            #endif
+              }
+              void handleRequest(AsyncWebServerRequest *request) override { request->redirect("/wifi"); }
+            };
+            web_server_base::global_web_server_base->add_handler_without_auth(new RootRedirect());
     - priority: -100
       then:
         - lambda: |-
@@ -276,7 +296,6 @@ text:
 web_server:
   port: 80
   version: 3
-  local: true  # embed the UI, the access point has no internet
   auth:
     password: !secret webgui_password
     username: admin
