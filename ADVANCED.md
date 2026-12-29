@@ -7,14 +7,6 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/WiFi-2ea44f?style=for-the-badge" alt="WiFi">
-  <img src="https://img.shields.io/badge/Bluetooth_LE-0a66c2?style=for-the-badge" alt="Bluetooth LE">
-  <img src="https://img.shields.io/badge/Zigbee-e5484d?style=for-the-badge" alt="Zigbee">
-  <img src="https://img.shields.io/badge/MQTT-8a2be2?style=for-the-badge" alt="MQTT">
-  <img src="https://img.shields.io/badge/Home_Assistant-18bcf2?style=for-the-badge" alt="Home Assistant">
-</p>
-
-<p align="center">
   <a href="https://esphome.io"><img src="https://img.shields.io/badge/ESPHome-compatible-blue?style=flat-square" alt="ESPHome"></a>
   <a href="https://www.espressif.com/"><img src="https://img.shields.io/badge/platform-ESP8266_%2F_ESP32_%2F_ESP32--C6-orange?style=flat-square" alt="Platform"></a>
   <a href="https://bk-net.tk"><img src="https://img.shields.io/badge/license-BrAiNPub__OSO__FFA-green?style=flat-square" alt="License"></a>
