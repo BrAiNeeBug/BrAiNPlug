@@ -1,5 +1,11 @@
 <h1 align="center">🔌 BrAiNPlug 1.6.9</h1>
-
+<p align="center">
+  <img src="https://img.shields.io/badge/WiFi-2ea44f?style=for-the-badge" alt="WiFi">
+  <img src="https://img.shields.io/badge/Bluetooth_LE-0a66c2?style=for-the-badge" alt="Bluetooth LE">
+  <img src="https://img.shields.io/badge/Zigbee-e5484d?style=for-the-badge" alt="Zigbee">
+  <img src="https://img.shields.io/badge/MQTT-8a2be2?style=for-the-badge" alt="MQTT">
+  <img src="https://img.shields.io/badge/Home_Assistant-18bcf2?style=for-the-badge" alt="Home Assistant">
+</p>
 <p align="center"><b>Smart plug firmware with brains, built on ESPHome</b><br>
 ESP8266 / ESP8285 · ESP32 · ESP32-C6</p>
 
