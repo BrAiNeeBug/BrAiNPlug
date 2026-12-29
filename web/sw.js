@@ -1,7 +1,7 @@
 // Minimal service worker - just enough for Chrome/Android to consider the
 // page installable. No offline BLE functionality is possible (or needed),
 // this only caches the static shell so the app opens instantly.
-const CACHE = 'brainplug-control-v5';
+const CACHE = 'brainplug-control-v6';
 const SHELL = ['./bpc.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {

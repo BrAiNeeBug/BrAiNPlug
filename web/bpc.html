@@ -551,6 +551,7 @@ function renderPlugList(){
     const delBtn = document.createElement('button');
     delBtn.textContent = '×'; delBtn.title = 'Remove';
     delBtn.addEventListener('click', () => {
+      if (!confirm('Remove "' + plug.name + '" from the list?')) return;
       plugs = plugs.filter(p => p.id !== plug.id);
       savePlugs(plugs);
       renderPlugList();
