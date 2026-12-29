@@ -19,7 +19,6 @@ from esphome.components.esp32 import (
 import esphome.config_validation as cv
 from esphome.const import (
     CONF_ACCURACY_DECIMALS,
-    CONF_AP,
     CONF_DEVICE_CLASS,
     CONF_ID,
     CONF_LAMBDA,
@@ -167,10 +166,8 @@ def final_validate_esp32(config: ConfigType) -> ConfigType:
     if not CORE.is_esp32:
         return config
     if CONF_WIFI in fv.full_config.get():
-        if CONF_AP in fv.full_config.get()[CONF_WIFI]:
-            raise cv.Invalid(
-                "A Wifi Access Point can not be used together with Zigbee."
-            )
+        # BrAiNPlug: the Access Point is allowed (captive portal for the WiFi setup).
+        # Zigbee packets can get lost while it is active.
         if config[CONF_ROUTER]:
             _LOGGER.warning(
                 "The Zigbee Router might miss packets while Wifi is active and could destabilize "
