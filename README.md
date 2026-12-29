@@ -510,7 +510,7 @@ A link to a small Tasmota firmware update helper is shown once "Tasmota" is sele
 
 Tested and working with **ZHA**, with WiFi, Bluetooth and Zigbee connected at the same time. Zigbee2MQTT is untested. Requires **ESPHome 2026.12.x**.
 
-The plug keeps all BrAiNPlug features and gets two extra switches, `Zigbee` and `WiFi`. Only the WiFi access point / captive portal is removed (ESPHome does not allow it together with Zigbee).
+The plug keeps all BrAiNPlug features and gets two extra switches, `Zigbee` and `WiFi`. The WiFi access point / captive portal stays available. It opens after 5 minutes without a WiFi connection (also if the router fails at runtime), never while the `WiFi` switch is off. Zigbee keeps running, but packets can get lost while the access point is active.
 
 ## 1. Stock firmware -> preinstaller
 

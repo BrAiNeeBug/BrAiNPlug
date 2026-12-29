@@ -433,8 +433,3 @@ script:
             - lambda: |-
                 global_preferences->sync();
                 App.safe_reboot();
-
-# A WiFi access point cannot be combined with Zigbee (ESPHome restriction)
-wifi:
-  ap: !remove
-captive_portal: !remove
