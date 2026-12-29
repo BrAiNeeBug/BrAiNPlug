@@ -1,0 +1,40 @@
+name: Web builder firmware
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install esphome
+      - name: Build
+        run: |
+          cat > secrets.yaml <<EOF
+          wifi_ssid: "unused"
+          wifi_password: "unused123"
+          ap_password: "brainplug123"
+          webgui_password: "brainplug123"
+          ota_key: "$(openssl rand -base64 32)"
+          EOF
+          cp secrets.yaml firmware/builder/secrets.yaml
+          mkdir -p web/fw
+          for f in firmware/builder/*.yaml; do
+            n=$(basename "$f" .yaml)
+            [ "$n" = secrets ] && continue
+            esphome compile "$f"
+            cp "$(find firmware/builder/.esphome/build/$n -name firmware.ota.bin | head -n1)" "web/fw/$n.bin"
+          done
+      - name: Commit firmware for GitHub Pages
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add web/fw/*.bin
+          git diff --cached --quiet || git commit -m "Web builder firmware"
+          git push
