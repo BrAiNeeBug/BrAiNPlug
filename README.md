@@ -566,6 +566,7 @@ py -3.13 -m esphome upload --device <IP> all3079s-zigbee.yaml
 - Enable permit join in ZHA, then turn on the `Zigbee` switch. The plug reboots and turns WiFi off.
 - The blue LED blinks while the plug is searching for a network.
 - After an update that adds the start-up or time features, use **Reconfigure** in ZHA (or pair again).
+- To pair again (or with another network), press `ResetZigbee` in the web UI and enable permit join. `ResetBLEBonds` (ESP32) removes all Bluetooth pairings; remove the plug on the phone too.
 - Turn WiFi on again any time with the `WiFi` switch, or hold the button 5-15 s (the relay toggles once on press).
 
 ## What you get over Zigbee

@@ -911,6 +911,21 @@ button:
     entity_category: diagnostic
     disabled_by_default: true
     icon: "mdi:restart"
+  - platform: template
+    name: "ResetBLEBonds"
+    icon: "mdi:bluetooth-off"
+    entity_category: diagnostic
+    disabled_by_default: true
+    on_press:
+      - lambda: |-
+          // forget all paired devices (also remove the plug on the phone)
+          int num = esp_ble_get_bond_device_num();
+          std::vector<esp_ble_bond_dev_t> list(num);
+          if (num > 0 && esp_ble_get_bond_device_list(&num, list.data()) == ESP_OK) {
+            for (int i = 0; i < num; i++)
+              esp_ble_remove_bond_device(list[i].bd_addr);
+          }
+          ESP_LOGI("ble", "removed %d bond(s)", num);
 
 sensor:
   - platform: wifi_signal

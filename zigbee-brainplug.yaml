@@ -63,6 +63,20 @@ zigbee:
       - delay: 3s
       - zigbee.report: zb
 
+button:
+  # leave the network and forget it, then search for a new one
+  - platform: template
+    name: "ResetZigbee"
+    icon: "mdi:zigbee"
+    entity_category: diagnostic
+    disabled_by_default: true
+    on_press:
+      - if:
+          condition:
+            lambda: 'return id(zb).is_started();'
+          then:
+            - zigbee.factory_reset: zb
+
 switch:
   - id: !extend relay
     cluster: on_off
