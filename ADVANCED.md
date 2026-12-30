@@ -554,21 +554,22 @@ py -3.13 -m esphome upload --device <IP> all3079s-zigbee.yaml
 
 **Warning:** losing power during the partition table update can brick the plug (serial flashing needed). The relay may switch off during reboots. Stop if the first command reports an error.
 
-Partition table (Before): DO NOT START ZIGBEE IN THIS STATE
-nvs 1 2 0x00009000 0x00005000
-otadata 1 0 0x0000E000 0x00002000
-app0 0 16 0x00010000 0x00330000
-app1 0 17 0x00340000 0x00330000
-spiffs 1 130 0x00670000 0x00180000
-coredump 1 3 0x007F0000 0x00010000
 
-Partition table (After): NOW YOU CAN START ZIGBEE
-otadata      1    0        0x00009000 0x00002000
-phy_init     1    1        0x0000B000 0x00001000
-app0         0    16       0x00010000 0x003B0000
-app1         0    17       0x003C0000 0x003B0000
-nvs          1    2        0x00770000 0x00070000
-zb_fct       1    129      0x007E0000 0x00001000
+- Partition table (Before): DO NOT START ZIGBEE IN THIS STATE
+- nvs 1 2 0x00009000 0x00005000
+- otadata 1 0 0x0000E000 0x00002000
+- app0 0 16 0x00010000 0x00330000
+- app1 0 17 0x00340000 0x00330000
+- spiffs 1 130 0x00670000 0x00180000
+- coredump 1 3 0x007F0000 0x00010000
+- 
+- Partition table (After): NOW YOU CAN START ZIGBEE
+- otadata      1    0        0x00009000 0x00002000
+- phy_init     1    1        0x0000B000 0x00001000
+- app0         0    16       0x00010000 0x003B0000
+- app1         0    17       0x003C0000 0x003B0000
+- nvs          1    2        0x00770000 0x00070000
+- zb_fct       1    129      0x007E0000 0x00001000
 
 ## 4. Pairing
 
